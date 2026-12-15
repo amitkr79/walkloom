@@ -7,7 +7,7 @@ Live state inspector, visual step builder, codegen, and git-native review/audit 
 ## Install
 
 ```bash
-npm install @walkloom/devtools
+npm install -D @walkloom/devtools
 ```
 
 ## Documentation & Source

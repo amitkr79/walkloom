@@ -36,7 +36,9 @@
   },
   "dependencies": {
     "@walkloom/core": "workspace:*",
-    "@walkloom/ui": "workspace:*"
+    "@walkloom/ui": "workspace:*",
+    "@walkloom/ai": "workspace:*",
+    "@walkloom/analytics": "workspace:*"
   },
   "peerDependencies": {
     "svelte": "^4.0.0 || ^5.0.0"

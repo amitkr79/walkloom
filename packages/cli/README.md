@@ -7,7 +7,9 @@ WalkLoom CLI (`walkloom init`, `generate`, `compile`, `validate`, `voice`, `devt
 ## Install
 
 ```bash
-npm install @walkloom/cli
+npm install -D @walkloom/cli
+# or run without installing:
+npx @walkloom/cli --help
 ```
 
 ## Documentation & Source

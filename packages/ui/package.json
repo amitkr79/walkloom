@@ -107,7 +107,9 @@
     "clean": "rm -rf dist"
   },
   "dependencies": {
-    "@walkloom/core": "workspace:*"
+    "@walkloom/core": "workspace:*",
+    "@walkloom/ai": "workspace:*",
+    "@walkloom/analytics": "workspace:*"
   },
   "devDependencies": {
     "tsup": "^8.3.0",

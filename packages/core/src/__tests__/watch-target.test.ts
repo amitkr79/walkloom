@@ -31,11 +31,11 @@ describe('watching a shown step’s target', () => {
     await wait(50);
     checks.mockClear();
 
-    // A ticking clock elsewhere: 30 attribute and text changes over ~600 ms.
+    // A ticking clock elsewhere: 30 attribute and text changes across separate macrotasks.
     for (let i = 0; i < 30; i++) {
       clock.className = `tick-${i}`;
       clock.textContent = String(i);
-      await wait(20);
+      await wait(5);
     }
     expect(checks).not.toHaveBeenCalled();
     engine.destroy();

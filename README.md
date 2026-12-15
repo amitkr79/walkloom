@@ -20,8 +20,11 @@
 
 ## Quick Start
 
+Installing `@walkloom/ui` or any framework package (`@walkloom/react`, `@walkloom/vue`, `@walkloom/svelte`, `@walkloom/angular`, `@walkloom/native`) automatically includes `@walkloom/core`, `@walkloom/ai`, and `@walkloom/analytics` (all tree-shakable with `sideEffects: false`, zero bloat if unused):
+
 ```bash
-npm install @walkloom/core @walkloom/ui
+npm install @walkloom/react        # or @walkloom/vue, @walkloom/svelte, @walkloom/angular, @walkloom/ui
+npm install -D @walkloom/devtools @walkloom/cli   # optional dev tooling
 ```
 
 ```ts

@@ -36,7 +36,9 @@
   },
   "dependencies": {
     "@walkloom/core": "workspace:*",
-    "@walkloom/ui": "workspace:*"
+    "@walkloom/ui": "workspace:*",
+    "@walkloom/ai": "workspace:*",
+    "@walkloom/analytics": "workspace:*"
   },
   "peerDependencies": {
     "vue": "^3.3.0"

@@ -161,6 +161,12 @@ importers:
 
   packages/angular:
     dependencies:
+      '@walkloom/ai':
+        specifier: workspace:*
+        version: link:../ai
+      '@walkloom/analytics':
+        specifier: workspace:*
+        version: link:../analytics
       '@walkloom/core':
         specifier: workspace:*
         version: link:../core
@@ -270,6 +276,12 @@ importers:
 
   packages/native:
     dependencies:
+      '@walkloom/ai':
+        specifier: workspace:*
+        version: link:../ai
+      '@walkloom/analytics':
+        specifier: workspace:*
+        version: link:../analytics
       '@walkloom/core':
         specifier: workspace:*
         version: link:../core
@@ -295,6 +307,12 @@ importers:
 
   packages/react:
     dependencies:
+      '@walkloom/ai':
+        specifier: workspace:*
+        version: link:../ai
+      '@walkloom/analytics':
+        specifier: workspace:*
+        version: link:../analytics
       '@walkloom/core':
         specifier: workspace:*
         version: link:../core
@@ -329,6 +347,12 @@ importers:
 
   packages/svelte:
     dependencies:
+      '@walkloom/ai':
+        specifier: workspace:*
+        version: link:../ai
+      '@walkloom/analytics':
+        specifier: workspace:*
+        version: link:../analytics
       '@walkloom/core':
         specifier: workspace:*
         version: link:../core
@@ -351,6 +375,12 @@ importers:
 
   packages/ui:
     dependencies:
+      '@walkloom/ai':
+        specifier: workspace:*
+        version: link:../ai
+      '@walkloom/analytics':
+        specifier: workspace:*
+        version: link:../analytics
       '@walkloom/core':
         specifier: workspace:*
         version: link:../core
@@ -367,6 +397,12 @@ importers:
 
   packages/vue:
     dependencies:
+      '@walkloom/ai':
+        specifier: workspace:*
+        version: link:../ai
+      '@walkloom/analytics':
+        specifier: workspace:*
+        version: link:../analytics
       '@walkloom/core':
         specifier: workspace:*
         version: link:../core
