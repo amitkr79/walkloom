@@ -1,6 +1,6 @@
 {
   "name": "@walkloom/cli",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "CLI toolchain for WalkLoom: init, generate, compile, validate, export, preview, build, devtools",
   "type": "module",
   "main": "./dist/index.cjs",

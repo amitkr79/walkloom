@@ -1,5 +1,11 @@
 # @walkloom/native
 
+## 0.1.1
+
+### Patch Changes
+
+- 691bfae: Include `@walkloom/ai` and `@walkloom/analytics` automatically alongside `@walkloom/core` and `@walkloom/ui` when installing `@walkloom/ui` or any framework package (`react`, `vue`, `svelte`, `angular`, `native`), and document `-D` dev-dependency install in `@walkloom/devtools` and `@walkloom/cli`.
+
 ## 0.1.0
 
 ### Minor Changes
