@@ -146,3 +146,38 @@ describe('§10.4 @walkloom/ui/assistant AskLauncher UI', () => {
     });
   });
 });
+
+describe('streamed answers', () => {
+  it('shows the draft while asking and updates it in place', () => {
+    const nav = createMockNavigator();
+    const ui = attachAssistant(nav);
+    cleanups.push(() => ui.destroy());
+    ui.open();
+    const input = document.querySelector<HTMLInputElement>('.walkloom-ask__input')!;
+    nav.emit({ status: 'asking', draft: '' });
+    const draft = document.querySelector('.walkloom-ask__draft')!;
+    expect(draft).toBeTruthy();
+    input.focus();
+    nav.emit({ draft: 'Checking the ' });
+    nav.emit({ draft: 'Checking the renewal page' });
+    // Same node, focus kept: token updates do not rebuild the dialog.
+    expect(document.querySelector('.walkloom-ask__draft')).toBe(draft);
+    expect(draft.textContent).toBe('Checking the renewal page');
+    expect(document.activeElement).toBe(input);
+    nav.emit({
+      status: 'unverified',
+      draft: undefined,
+      match: {
+        status: 'unverified',
+        title: 'x',
+        prerequisites: [],
+        steps: [],
+        citations: [],
+        suggestions: [],
+        message: 'No guide',
+      },
+    });
+    expect(document.querySelector('.walkloom-ask__draft')).toBeNull();
+    expect(document.querySelector('.walkloom-ask__card')!.textContent).toBe('No guide');
+  });
+});

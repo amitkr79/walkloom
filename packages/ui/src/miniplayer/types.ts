@@ -41,6 +41,11 @@ export interface MiniPlayerOptions {
   /** CSP nonce applied to the injected style element. */
   nonce?: string;
   labels?: MiniPlayerLabels;
+  /**
+   * Show a Next button in the dock (default `false`). The step tooltip already
+   * owns navigation; enable this only for a headless or caption-only UI.
+   */
+  showNext?: boolean;
   onCollapse?: (stepIndex: number) => void;
   onResume?: (stepIndex: number) => void;
   onSeek?: (stepIndex: number) => void;

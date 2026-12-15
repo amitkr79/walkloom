@@ -364,13 +364,6 @@ export class MiniPlayer {
     rewindBtn.disabled = currentIndex === 0 || currentStep?.canGoBack === false;
     rewindBtn.addEventListener('click', () => void this.rewindOneStep());
 
-    const nextBtn = document.createElement('button');
-    nextBtn.type = 'button';
-    nextBtn.className = 'walkloom-miniplayer__btn walkloom-miniplayer__btn--primary';
-    nextBtn.dataset.action = 'next';
-    nextBtn.textContent = currentIndex === total - 1 ? 'Finish' : (labels.next ?? 'Next');
-    nextBtn.addEventListener('click', () => void this.engine.next());
-
     const minBtn = document.createElement('button');
     minBtn.type = 'button';
     minBtn.className = 'walkloom-miniplayer__btn';
@@ -379,7 +372,18 @@ export class MiniPlayer {
     minBtn.setAttribute('aria-label', labels.minimize ?? 'Minimize tour to floating chip');
     minBtn.addEventListener('click', () => void this.collapse());
 
-    controls.append(rewindBtn, nextBtn, minBtn);
+    controls.append(rewindBtn);
+    // Navigation lives in the step tooltip; a second Next here duplicated it.
+    if (this.options.showNext) {
+      const nextBtn = document.createElement('button');
+      nextBtn.type = 'button';
+      nextBtn.className = 'walkloom-miniplayer__btn walkloom-miniplayer__btn--primary';
+      nextBtn.dataset.action = 'next';
+      nextBtn.textContent = currentIndex === total - 1 ? 'Finish' : (labels.next ?? 'Next');
+      nextBtn.addEventListener('click', () => void this.engine.next());
+      controls.append(nextBtn);
+    }
+    controls.append(minBtn);
     head.append(titleGroup, controls);
     bar.appendChild(head);
 
