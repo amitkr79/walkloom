@@ -31,6 +31,8 @@ export interface NavigatorState {
   currentStepIndex: number;
   totalSteps: number;
   error?: string;
+  /** Answer text streamed so far while `status` is `asking` (Tier 2 proxies that stream). */
+  draft?: string;
 }
 
 export interface NavigatorOptions extends IntentRouterOptions {
@@ -122,6 +124,7 @@ export class NavigatorRuntime {
   private unregisterFallback: (() => void) | null = null;
   private unsubscribeRoute: (() => void) | null = null;
   private destroyed = false;
+  private asking: AbortController | null = null;
 
   constructor(options: NavigatorOptions = {}) {
     this.options = options;
@@ -148,11 +151,24 @@ export class NavigatorRuntime {
   async ask(query: string, root?: HTMLElement): Promise<NavigatorMatchResult> {
     if (this.destroyed) throw new Error('[WalkLoom] NavigatorRuntime is destroyed.');
     const safeQuery = scrubPII(query).trim();
-    this.setState({ ...this.state, status: 'asking', error: undefined });
+    // A newer question supersedes the one in flight: abort its stream.
+    this.asking?.abort();
+    const controller = new AbortController();
+    this.asking = controller;
+    this.setState({ ...this.state, status: 'asking', error: undefined, draft: undefined });
     this.options.onTelemetry?.({ type: 'assistant:query', query: safeQuery });
 
-    const match = await this.routerEngine.match(safeQuery, this.navRouter.getCurrentRoute(), root);
-    if (this.destroyed) return match;
+    let draft = '';
+    const match = await this.routerEngine.match(safeQuery, this.navRouter.getCurrentRoute(), root, {
+      signal: controller.signal,
+      onText: (delta) => {
+        if (controller.signal.aborted || this.destroyed) return;
+        draft += delta;
+        this.setState({ ...this.state, draft });
+      },
+    });
+    if (this.destroyed || controller.signal.aborted) return match;
+    this.asking = null;
 
     if (match.status === 'matched') {
       this.options.onTelemetry?.({
@@ -209,6 +225,8 @@ export class NavigatorRuntime {
   }
 
   async cancel(): Promise<void> {
+    this.asking?.abort();
+    this.asking = null;
     this.activeRunToken++;
     this.teardownActiveEngine();
     this.clearPersisted();
@@ -223,6 +241,7 @@ export class NavigatorRuntime {
   destroy(): void {
     if (this.destroyed) return;
     this.destroyed = true;
+    this.asking?.abort();
     this.activeRunToken++;
     this.teardownActiveEngine();
     this.listeners.clear();

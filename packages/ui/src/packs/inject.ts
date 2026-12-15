@@ -1,3 +1,4 @@
+import { getGlobalNonce } from '@walkloom/core';
 import type { WalkLoomPack, ComponentTokens } from './types';
 
 const PACK_STYLE_ID = 'walkloom-pack';
@@ -62,7 +63,8 @@ export function injectPackStyles(
 
   const style = document.createElement('style');
   style.id = PACK_STYLE_ID;
-  if (nonce) style.nonce = nonce;
+  const cspNonce = nonce ?? getGlobalNonce();
+  if (cspNonce) style.nonce = cspNonce;
   style.textContent = css;
   container.appendChild(style);
 }

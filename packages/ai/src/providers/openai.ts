@@ -137,7 +137,7 @@ export class OpenAIProvider extends StructuredProvider {
     this.track(
       completion.usage?.prompt_tokens ?? 0,
       completion.usage?.completion_tokens ?? 0,
-      PRICING[this.config.model!],
+      this.config.pricing ?? PRICING[this.config.model!],
     );
 
     const choice = completion.choices[0];

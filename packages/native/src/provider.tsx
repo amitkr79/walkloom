@@ -55,6 +55,11 @@ export function WalkLoomNativeProvider({
   return <WalkLoomNativeContext.Provider value={value}>{children}</WalkLoomNativeContext.Provider>;
 }
 
+/** The provider's context, or null outside `<WalkLoomNativeProvider>` (components work standalone). */
+export function useOptionalNativeContext(): WalkLoomNativeContextValue | null {
+  return useContext(WalkLoomNativeContext);
+}
+
 export function useWalkLoomNativeContext(): WalkLoomNativeContextValue {
   const ctx = useContext(WalkLoomNativeContext);
   if (!ctx) {
@@ -62,6 +67,8 @@ export function useWalkLoomNativeContext(): WalkLoomNativeContextValue {
   }
   return ctx;
 }
+
+const destroyedEngines = new WeakSet<WalkLoomEngine>();
 
 /**
  * Creates a headless WalkLoomEngine wired to the native platform adapter.
@@ -76,23 +83,29 @@ export function useNativeEngine(
   const configRef = useRef(config);
   configRef.current = config;
 
-  const [engine] = useState(() => {
-    const platform = createNativePlatform({ registry, measure, scrollTo });
-    const e = new WalkLoomEngine({
+  const create = () =>
+    new WalkLoomEngine({
       ...configRef.current,
       headless: true,
-      platform,
+      platform: createNativePlatform({ registry, measure, scrollTo }),
     });
-    if (e.getState().id) registerEngine(e.getState().id, e);
-    return e;
-  });
+  const [engine, setEngine] = useState(create);
 
   useEffect(() => {
+    // StrictMode (dev) unmounts and remounts effects: the first cleanup destroyed
+    // this engine, so replace it instead of handing out a dead one.
+    if (destroyedEngines.has(engine)) {
+      setEngine(create());
+      return;
+    }
+    const id = engine.getState().id;
+    if (id) registerEngine(id, engine);
     return () => {
-      unregisterEngine(engine.getState().id, engine);
+      unregisterEngine(id, engine);
       engine.destroy();
+      destroyedEngines.add(engine);
     };
-  }, [engine, unregisterEngine]);
+  }, [engine, registerEngine, unregisterEngine]);
 
   return engine;
 }

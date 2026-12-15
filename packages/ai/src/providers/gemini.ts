@@ -61,7 +61,7 @@ export class GeminiProvider extends StructuredProvider {
     this.track(
       interaction.usage?.total_input_tokens ?? 0,
       interaction.usage?.total_output_tokens ?? 0,
-      PRICING[this.config.model!],
+      this.config.pricing ?? PRICING[this.config.model!],
     );
 
     switch (interaction.status) {

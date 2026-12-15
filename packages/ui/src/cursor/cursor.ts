@@ -7,11 +7,13 @@ const CURSOR_CSS = /* css */ `
 .walkloom-cursor{position:fixed;top:0;left:0;z-index:2147483647;pointer-events:none;opacity:0;will-change:transform,opacity;transition:opacity 160ms ease}
 .walkloom-cursor--visible{opacity:.96}
 .walkloom-cursor__pointer{display:block;width:24px;height:24px;filter:drop-shadow(0 3px 6px rgba(15,23,42,.35))}
-.walkloom-cursor__pulse{position:fixed;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;border:2px solid var(--wl-color-primary,#4f46e5);background:color-mix(in srgb,var(--wl-color-primary,#4f46e5) 18%,transparent);pointer-events:none;z-index:2147483646;opacity:0;transform:scale(.4);transition:transform 260ms ease-out,opacity 260ms ease-out}
-.walkloom-cursor__pulse--active{opacity:1;transform:scale(1.25)}
+.walkloom-cursor__pulse{position:fixed;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;border:2px solid var(--wl-color-primary,#4f46e5);background:color-mix(in srgb,var(--wl-color-primary,#4f46e5) 18%,transparent);pointer-events:none;z-index:2147483646;opacity:0}
+.walkloom-cursor__pulse--active{animation:walkloom-cursor-ripple 620ms ease-out forwards}
+@keyframes walkloom-cursor-ripple{0%{opacity:1;transform:scale(.4)}to{opacity:0;transform:scale(1.6)}}
+.walkloom-cursor__label{position:absolute;left:20px;top:20px;padding:2px 7px;border-radius:999px;font:600 11px/1.4 var(--wl-font-family,system-ui,sans-serif);color:#fff;background:var(--wl-color-primary,#4f46e5);white-space:nowrap}
 .walkloom-cursor__pill{position:fixed;z-index:2147483647;pointer-events:none;padding:4px 9px;border-radius:6px;font:500 12px/1.3 var(--wl-font-family,system-ui,sans-serif);color:#fff;background:rgba(15,23,42,.92);box-shadow:0 6px 18px rgba(15,23,42,.24);white-space:nowrap;max-width:220px;overflow:hidden;text-overflow:ellipsis}
 [data-walkloom-demo-hover]{outline:2px solid var(--wl-color-primary,#4f46e5);outline-offset:2px}
-@media(prefers-reduced-motion:reduce){.walkloom-cursor,.walkloom-cursor__pulse{transition:none}}
+@media(prefers-reduced-motion:reduce){.walkloom-cursor{transition:none}@keyframes walkloom-cursor-ripple{0%{opacity:1}to{opacity:0}}}
 `;
 
 function prefersReducedMotion(): boolean {
@@ -150,6 +152,12 @@ export class GhostCursor {
     const legDuration = reduced ? 0 : (config.duration ?? 480);
 
     try {
+      // A labelled cursor reads as a demonstration, not the user's own pointer.
+      const label = this.root!.querySelector<HTMLElement>('.walkloom-cursor__label');
+      if (label) {
+        label.hidden = config.cursorLabel === false;
+        label.textContent = config.cursorLabel === false ? '' : (config.cursorLabel ?? 'Demo');
+      }
       this.positionCursor(this.pos.x, this.pos.y, 0);
       this.root!.classList.add('walkloom-cursor--visible');
 
@@ -201,6 +209,9 @@ export class GhostCursor {
       root.className = 'walkloom-cursor';
       root.setAttribute('aria-hidden', 'true');
       root.appendChild(buildPointerSvg());
+      const label = document.createElement('span');
+      label.className = 'walkloom-cursor__label';
+      root.appendChild(label);
       this.root = root;
       this.container.appendChild(root);
     }

@@ -56,7 +56,8 @@ export function compileRoute(pattern: RoutePattern): (path: string) => boolean {
 /**
  * Decides *when* a tour starts: on load, first visit, idle, custom checks,
  * DOM events, a delay, or when an element appears — optionally only on
- * matching routes. Show counts and cooldowns persist in localStorage.
+ * matching routes. Show counts and cooldowns persist in localStorage, or per
+ * user in your own store via `TriggerConfig.state`.
  *
  * Firing only calls `onFire`; starting the tour (and queueing it behind
  * others) is the caller's job — see `TourManager`.
@@ -71,13 +72,17 @@ export class TriggerEngine {
   private readonly callbacks: TriggerCallbacks;
   private readonly router: RouterAdapter;
   private state: TriggerState;
-  private readonly tourId: string;
 
   /** Cleanups for whatever the current arm() set up. */
   private armed: Array<() => void> = [];
   /** Bumped on every arm/disarm so async checks can tell they are stale. */
   private generation = 0;
   private routeCleanup: (() => void) | null = null;
+  /** Storage key suffix: `<scope>:<tourId>` or `<tourId>`. */
+  private readonly stateKey: string;
+  /** Pending async load from `config.state.storage`; setup() waits for it. */
+  private loading: Promise<void> | null = null;
+  private setupToken = 0;
 
   constructor(
     tourId: string,
@@ -85,11 +90,24 @@ export class TriggerEngine {
     callbacks: TriggerCallbacks,
     options: TriggerOptions = {},
   ) {
-    this.tourId = tourId;
     this.config = config;
     this.callbacks = callbacks;
     this.router = options.router ?? browserRouter();
-    this.state = this.loadState();
+    const scope = config.state?.scope;
+    this.stateKey = scope ? `${scope}:${tourId}` : tourId;
+    const storage = config.state?.storage;
+    if (storage) {
+      this.state = parseState(null);
+      this.loading = Promise.resolve()
+        .then(() => storage.get(`${STORAGE_PREFIX}${this.stateKey}`))
+        .then((raw) => {
+          // Keep anything that changed while loading (e.g. disable()).
+          if (this.state.showCount === 0 && this.state.enabled) this.state = parseState(raw);
+        })
+        .catch((err: unknown) => console.warn('[WalkLoom] Trigger state load failed:', err));
+    } else {
+      this.state = this.loadState();
+    }
   }
 
   get priority(): number {
@@ -98,6 +116,15 @@ export class TriggerEngine {
 
   setup(): void {
     this.teardown();
+    if (this.loading) {
+      const token = this.setupToken;
+      void this.loading.then(() => {
+        if (token !== this.setupToken) return; // torn down or re-setup meanwhile
+        this.loading = null;
+        this.setup();
+      });
+      return;
+    }
     if (!this.canFire()) return;
 
     const { route } = this.config;
@@ -166,6 +193,7 @@ export class TriggerEngine {
   }
 
   teardown(): void {
+    this.setupToken++;
     this.disarm();
     this.routeCleanup?.();
     this.routeCleanup = null;
@@ -225,14 +253,14 @@ export class TriggerEngine {
     const intent = normalizeIntent(this.config.intent);
     if (!intent) return;
 
-    if (!visitCounted.has(this.tourId)) {
-      visitCounted.add(this.tourId);
-      recordVisit(this.tourId);
+    if (!visitCounted.has(this.stateKey)) {
+      visitCounted.add(this.stateKey);
+      recordVisit(this.stateKey);
     }
 
     const generation = this.generation;
     const delay = this.config.auto?.delay ?? 0;
-    const cleanup = watchIntent(intent, this.tourId, () => {
+    const cleanup = watchIntent(intent, this.stateKey, () => {
       if (generation !== this.generation) return;
       if (delay > 0) this.after(delay, () => this.fire());
       else this.fire();
@@ -371,28 +399,44 @@ export class TriggerEngine {
 
   private loadState(): TriggerState {
     try {
-      const raw = localStorage.getItem(`${STORAGE_PREFIX}${this.tourId}`);
-      if (raw) {
-        const saved = JSON.parse(raw) as Partial<TriggerState>;
-        return {
-          showCount: Number(saved.showCount) || 0,
-          lastShown: typeof saved.lastShown === 'number' ? saved.lastShown : null,
-          cooldownUntil: typeof saved.cooldownUntil === 'number' ? saved.cooldownUntil : null,
-          enabled: true,
-        };
-      }
+      return parseState(localStorage.getItem(`${STORAGE_PREFIX}${this.stateKey}`));
     } catch {
-      // Storage unavailable or corrupted: start fresh.
+      return parseState(null); // storage unavailable: start fresh
     }
-    return { showCount: 0, lastShown: null, cooldownUntil: null, enabled: true };
   }
 
   private saveState(): void {
+    const key = `${STORAGE_PREFIX}${this.stateKey}`;
+    const value = JSON.stringify(this.state);
+    const storage = this.config.state?.storage;
+    if (storage) {
+      void Promise.resolve()
+        .then(() => storage.set(key, value))
+        .catch((err: unknown) => console.warn('[WalkLoom] Trigger state save failed:', err));
+      return;
+    }
     try {
-      localStorage.setItem(`${STORAGE_PREFIX}${this.tourId}`, JSON.stringify(this.state));
+      localStorage.setItem(key, value);
     } catch {
       // Storage unavailable (private mode / quota): counts last for this session.
     }
+  }
+}
+
+/** Parses stored trigger state; anything missing or corrupt starts fresh. */
+function parseState(raw: string | null): TriggerState {
+  const fresh: TriggerState = { showCount: 0, lastShown: null, cooldownUntil: null, enabled: true };
+  if (!raw) return fresh;
+  try {
+    const saved = JSON.parse(raw) as Partial<TriggerState>;
+    return {
+      showCount: Number(saved.showCount) || 0,
+      lastShown: typeof saved.lastShown === 'number' ? saved.lastShown : null,
+      cooldownUntil: typeof saved.cooldownUntil === 'number' ? saved.cooldownUntil : null,
+      enabled: true,
+    };
+  } catch {
+    return fresh;
   }
 }
 

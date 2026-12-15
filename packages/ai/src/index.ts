@@ -21,6 +21,17 @@ export { CustomProvider } from './providers/custom';
 export type { CustomProviderConfig } from './providers/custom';
 export { GuardedProvider, guardProvider } from './providers/guard';
 export type { ProviderGuardConfig } from './providers/guard';
+export { createSpendLimiter, memorySpendStore } from './providers/spend';
+export type {
+  SpendLimiter,
+  SpendLimiterOptions,
+  SpendLimit,
+  SpendLimits,
+  SpendReservation,
+  SpendScope,
+  SpendStore,
+  SpendTotals,
+} from './providers/spend';
 export {
   StructuredProvider,
   AIRefusalError,

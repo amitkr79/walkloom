@@ -39,7 +39,15 @@ export interface TargetResult {
 function isVisible(el: HTMLElement): boolean {
   if (!el.isConnected) return false;
   if (typeof el.checkVisibility === 'function') {
-    return el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+    if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
+    // A 0×0 box leaves the tooltip pointing at nothing; wait for it to get a size
+    // (e.g. an expanding panel). `display: contents` wrappers have no box by design.
+    const r = el.getBoundingClientRect();
+    if (r.width > 0 || r.height > 0) return true;
+    // Without a layout engine (jsdom, a display:none iframe) every box is 0×0,
+    // so size says nothing there.
+    if (el.ownerDocument.documentElement.getBoundingClientRect().width === 0) return true;
+    return getComputedStyle(el).display === 'contents';
   }
   // Fallback for engines without checkVisibility (Safari < 17.4).
   const style = getComputedStyle(el);

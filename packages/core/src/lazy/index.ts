@@ -36,7 +36,7 @@ export function lazy<T>(load: () => Promise<T>): () => Promise<T> {
  * ```ts
  * lazyAITargetResolver(async () => {
  *   const { SemanticTargeter, ClaudeProvider } = await import('@walkloom/ai');
- *   const targeter = new SemanticTargeter({ provider: new ClaudeProvider({ … }) });
+ *   const targeter = new SemanticTargeter(new ClaudeProvider({ … }));
  *   return (query) => targeter.findElement(query);
  * });
  * ```

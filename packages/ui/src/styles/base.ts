@@ -1,3 +1,4 @@
+import { getGlobalNonce } from '@walkloom/core';
 import { COMPONENT_STYLES } from './components.css';
 import { checklistStyles } from './checklist.css';
 
@@ -23,7 +24,8 @@ function inject(
   if (existing instanceof HTMLStyleElement) return existing;
   const style = document.createElement('style');
   style.id = id;
-  if (nonce) style.nonce = nonce;
+  const cspNonce = nonce ?? getGlobalNonce();
+  if (cspNonce) style.nonce = cspNonce;
   style.textContent = css;
   container.appendChild(style);
   return style;

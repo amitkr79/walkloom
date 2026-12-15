@@ -1,3 +1,4 @@
+import { getGlobalNonce } from '@walkloom/core';
 const SHAPE_STYLE_ID = 'walkloom-shape-styles';
 
 export const SHAPE_CSS = `
@@ -71,7 +72,8 @@ export function injectShapeStyles(
   if (root.getElementById(SHAPE_STYLE_ID)) return;
   const style = document.createElement('style');
   style.id = SHAPE_STYLE_ID;
-  if (nonce) style.nonce = nonce;
+  const cspNonce = nonce ?? getGlobalNonce();
+  if (cspNonce) style.nonce = cspNonce;
   style.textContent = SHAPE_CSS;
   container.appendChild(style);
 }

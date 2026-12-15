@@ -4,6 +4,7 @@ import {
   type WalkLoomEngine,
   type TargetConfig,
 } from '@walkloom/core';
+import { styleEl } from './dom';
 import { generateTourCode, lintTourConfig } from './codegen';
 import { LogHistogram } from './histogram';
 import { installHook, type DevToolsHook } from './hook';
@@ -44,11 +45,24 @@ interface Tracked {
  * opens one pays nothing, and the panel bundle stays free of it entirely.
  */
 export interface BuilderModule {
-  openBuilder(options: {
-    config?: WalkLoomConfig;
-    storageKey?: string | false;
-    onClose?: () => void;
-  }): Promise<{ close(): void }>;
+  openBuilder(
+    options: {
+      config?: WalkLoomConfig;
+      storageKey?: string | false;
+      onClose?: () => void;
+      nonce?: string;
+    } & AgentBuilderOptions,
+  ): Promise<{ close(): void }>;
+}
+
+/** Host hooks forwarded to the builder the agent opens (see `BuilderOptions`). */
+export interface AgentBuilderOptions {
+  user?: { id: string; name?: string };
+  authorize?: (action: 'open' | 'save' | 'share' | 'import') => boolean | Promise<boolean>;
+  onSave?: (
+    config: WalkLoomConfig,
+    context: { user?: { id: string; name?: string } },
+  ) => void | Promise<void>;
 }
 
 export interface AgentOptions {
@@ -64,6 +78,10 @@ export interface AgentOptions {
   capacity?: number;
   /** Coalescing window for "new events" notifications, ms (default 50). */
   notifyInterval?: number;
+  /** CSP nonce for injected style elements (default: `setGlobalNonce`). */
+  nonce?: string;
+  /** Who is editing and what they may do, for the builder this agent opens. */
+  builder?: AgentBuilderOptions;
 }
 
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
@@ -295,6 +313,8 @@ export class DevToolsAgent {
     const open = (async () => {
       const { openBuilder } = await load();
       const handle = await openBuilder({
+        ...this.options.builder,
+        nonce: this.options.nonce,
         config: tour?.engine.getConfig() ?? { id: tourId ?? 'new-tour', steps: [] },
         storageKey: `devtools:${tourId ?? 'new'}`,
         onClose: () => {
@@ -444,7 +464,7 @@ export class DevToolsAgent {
     const won = resolveTarget(config);
     let highlighted = 0;
     if (highlight) {
-      this.highlighter ??= new Highlighter();
+      this.highlighter ??= new Highlighter(this.options.nonce);
       highlighted = this.highlighter.show([...new Set(all)], won?.element ?? null);
     }
     return {
@@ -512,19 +532,26 @@ class Highlighter {
   private targets: Array<{ el: Element; box: HTMLElement }> = [];
   private frame: number | null = null;
 
+  constructor(private readonly nonce?: string) {}
+
   show(elements: Element[], winner: Element | null): number {
     this.clear();
     if (!this.host) {
       this.host = document.createElement('div');
       this.host.setAttribute('data-walkloom-devtools', '');
       this.root = this.host.attachShadow({ mode: 'open' });
-      this.root.innerHTML = `<style>
+      this.root.append(
+        styleEl(
+          `
         .box { position: fixed; pointer-events: none; z-index: 2147483647; box-sizing: border-box;
                border: 2px dashed #f59e0b; background: rgba(245, 158, 11, .12); border-radius: 3px; }
         .win { border: 2px solid #2563eb; background: rgba(37, 99, 235, .15); }
         .tag { position: absolute; top: -20px; left: -2px; font: 11px/16px ui-monospace, monospace;
                padding: 1px 5px; color: #fff; background: #2563eb; border-radius: 3px; white-space: nowrap; }
-      </style>`;
+      `,
+          this.nonce,
+        ),
+      );
     }
     if (!this.host.isConnected) document.documentElement.appendChild(this.host);
     const list = winner && !elements.includes(winner) ? [...elements, winner] : elements;

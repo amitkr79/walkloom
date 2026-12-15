@@ -21,8 +21,17 @@ export interface WalkLoomOptions {
 interface TourEntry {
   engine: WalkLoomEngine;
   ui: WalkLoomUI | null;
-  state: WritableSignal<TourState>;
   unsubscribe: () => void;
+}
+
+/**
+ * Per-id state slot, created on first read. Templates and streams can ask for a
+ * tour before `createTour()` resolves (it is async) and still update when the
+ * tour appears, is replaced, or is destroyed.
+ */
+interface StateSlot {
+  state: WritableSignal<TourState | undefined>;
+  listeners: Set<(state: TourState) => void>;
 }
 
 /**
@@ -33,6 +42,7 @@ interface TourEntry {
  */
 export class WalkLoomService {
   private readonly tours = new Map<string, TourEntry>();
+  private readonly slots = new Map<string, StateSlot>();
 
   constructor(
     private readonly options: WalkLoomOptions = {},
@@ -50,27 +60,53 @@ export class WalkLoomService {
         : null;
     await ui?.init();
 
-    const state = signal(engine.getState());
-    const unsubscribe = engine.subscribe((s) => state.set(s));
-    this.tours.set(config.id, { engine, ui, state, unsubscribe });
+    const unsubscribe = engine.subscribe((s) => this.publish(config.id, s));
+    this.tours.set(config.id, { engine, ui, unsubscribe });
+    this.publish(config.id, engine.getState());
     return engine;
+  }
+
+  private slot(id: string): StateSlot {
+    let slot = this.slots.get(id);
+    if (!slot) {
+      slot = {
+        state: signal<TourState | undefined>(this.tours.get(id)?.engine.getState()),
+        listeners: new Set(),
+      };
+      this.slots.set(id, slot);
+    }
+    return slot;
+  }
+
+  private publish(id: string, state: TourState | undefined): void {
+    const slot = this.slots.get(id);
+    if (!slot) return;
+    slot.state.set(state);
+    if (state) for (const fn of slot.listeners) fn(state);
   }
 
   getTour(id: string): WalkLoomEngine | undefined {
     return this.tours.get(id)?.engine;
   }
 
-  /** Read-only signal of a tour's state, or undefined if it doesn't exist. */
-  state(id: string): Signal<TourState> | undefined {
-    return this.tours.get(id)?.state.asReadonly();
+  /**
+   * Read-only signal of a tour's state. Safe to read before `createTour()`
+   * resolves: it holds `undefined` until the tour exists, then tracks it.
+   */
+  state(id: string): Signal<TourState | undefined> {
+    return this.slot(id).state.asReadonly();
   }
 
-  /** Subscribes to state changes. Emits the current state immediately. */
+  /**
+   * Subscribes to state changes, including a tour created later. Emits the
+   * current state immediately if the tour exists.
+   */
   subscribe(id: string, callback: (state: TourState) => void): () => void {
-    const engine = this.getTour(id);
-    if (!engine) return () => {};
-    callback(engine.getState());
-    return engine.subscribe(callback);
+    const slot = this.slot(id);
+    slot.listeners.add(callback);
+    const current = this.getTour(id)?.getState();
+    if (current) callback(current);
+    return () => slot.listeners.delete(callback);
   }
 
   start(id: string, fromStep?: number): Promise<void> {
@@ -85,24 +121,19 @@ export class WalkLoomService {
     entry.ui?.destroy();
     entry.engine.destroy();
     this.tours.delete(id);
+    this.publish(id, undefined);
   }
 
   destroyAll(): void {
     for (const id of [...this.tours.keys()]) this.destroyTour(id);
   }
 
-  /** Returns an RxJS Observable that emits the tour's state on every change. */
+  /**
+   * RxJS Observable of the tour's state: the current state (if the tour
+   * exists) and every change after, including a tour created later.
+   */
   state$(id: string): Observable<TourState> {
-    return new Observable((subscriber) => {
-      const engine = this.getTour(id);
-      if (!engine) {
-        subscriber.complete();
-        return;
-      }
-      subscriber.next(engine.getState());
-      const unsub = engine.subscribe((s) => subscriber.next(s));
-      return () => unsub();
-    });
+    return new Observable((subscriber) => this.subscribe(id, (s) => subscriber.next(s)));
   }
 }
 

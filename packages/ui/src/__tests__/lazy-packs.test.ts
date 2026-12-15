@@ -1,4 +1,5 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
+import { defaultTheme } from '../styles/variables';
 import { WalkLoomEngine } from '@walkloom/core';
 import {
   WalkLoomUI,
@@ -13,20 +14,25 @@ import {
 const primary = () =>
   getComputedStyle(document.documentElement).getPropertyValue('--wl-color-primary').trim();
 
+// Destroyed after each test: a tour left running holds the one-tour lock.
+const engines: WalkLoomEngine[] = [];
 function modalTour() {
-  return new WalkLoomEngine({
+  const engine = new WalkLoomEngine({
     steps: [
       { type: 'modal', title: 'One' },
       { type: 'modal', title: 'Two' },
     ],
     behavior: { scrollBehavior: 'none' },
   });
+  engines.push(engine);
+  return engine;
 }
 
 let ui: WalkLoomUI | null = null;
 afterEach(() => {
   ui?.destroy();
   ui = null;
+  for (const e of engines.splice(0)) e.destroy();
   document.body.innerHTML = '';
   vi.restoreAllMocks();
 });
@@ -81,7 +87,7 @@ describe('WalkLoomUI with a lazily loaded pack', () => {
     ui.setTheme('default');
     await loading;
     expect(ui.getPack()).toBeNull();
-    expect(primary()).toBe('#4f46e5');
+    expect(primary()).toBe(defaultTheme.colors.primary);
   });
 
   it('switches synchronously to a pack that has loaded before, or a pack object', async () => {
@@ -142,6 +148,7 @@ describe('Per-step camera depth-of-field (blur + dim)', () => {
         { target: 'cam-b', title: 'Step B' },
       ],
     });
+    engines.push(engine);
     ui = new WalkLoomUI(engine);
     await ui.init();
     await engine.start();

@@ -25,6 +25,11 @@ export interface DemoStepConfig {
   autoPlay?: boolean;
   /** Glide duration per cursor movement in ms (default 480; 0 under reduced motion). */
   duration?: number;
+  /**
+   * Tag shown beside the cursor so users can tell it is a demonstration,
+   * not their own pointer (default `'Demo'`; `false` hides it).
+   */
+  cursorLabel?: string | false;
 }
 
 export type DemoReplayStatus = 'complete' | 'interrupted' | 'stopped';

@@ -29,7 +29,7 @@ describe('@walkloom/angular', () => {
     const service = injector.get(WalkLoomService);
     await service.createTour({ id: 't', steps: [{ target: 'a', title: 'Hi' }], behavior });
 
-    const state = service.state('t')!;
+    const state = service.state('t') as () => { status: string };
     expect(state().status).toBe('idle');
     await service.start('t');
     expect(state().status).toBe('active');
@@ -43,7 +43,7 @@ describe('@walkloom/angular', () => {
     const service = createInjector('server').get(WalkLoomService);
     await service.createTour({ id: 's', steps: [{ type: 'modal', title: 'M' }] });
     await service.start('s');
-    expect(service.state('s')!().status).toBe('idle');
+    expect(service.state('s')()?.status).toBe('idle');
   });
 
   it('replaces a tour created twice with the same id', async () => {
@@ -77,10 +77,27 @@ describe('@walkloom/angular', () => {
     service.destroyAll();
   });
 
-  it('state$ completes immediately for non-existent tour', async () => {
+  it('state() read before createTour() resolves updates when the tour appears and goes', async () => {
     const service = new WalkLoomService({ ui: false });
-    const values = await firstValueFrom(service.state$('nonexistent').pipe(toArray()));
-    expect(values).toEqual([]);
+    const state = service.state('late');
+    expect(state()).toBeUndefined();
+
+    await service.createTour({ id: 'late', steps: [{ type: 'modal', title: 'M' }] });
+    expect(state()?.status).toBe('idle');
+    await service.start('late');
+    expect(state()?.status).toBe('active');
+
+    service.destroyTour('late');
+    expect(state()).toBeUndefined();
+  });
+
+  it('state$ subscribed before the tour exists emits once it is created', async () => {
+    const service = new WalkLoomService({ ui: false });
+    const values = firstValueFrom(service.state$('later').pipe(take(2), toArray()));
+    await service.createTour({ id: 'later', steps: [{ type: 'modal', title: 'M' }] });
+    await service.start('later');
+    expect((await values).map((s) => s.status)).toEqual(['idle', 'active']);
+    service.destroyAll();
   });
 
   it('setTourTarget / clearTourTarget manage data-tour attribute', () => {

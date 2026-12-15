@@ -1,3 +1,4 @@
+import { styleEl } from '../dom';
 import type { TargetConfig } from '@walkloom/core';
 import { uniqueSelector, describeElement } from '../selector';
 
@@ -48,18 +49,25 @@ export function pickElement(options: {
   ignore: (el: Element) => boolean;
   signal?: AbortSignal;
   onHover?: (el: Element | null, info: { label: string; matches: number } | null) => void;
+  /** CSP nonce for the picker's style element. */
+  nonce?: string;
 }): Promise<PickResult | null> {
   return new Promise((resolve) => {
     const host = document.createElement('div');
     host.setAttribute('data-walkloom-builder', 'picker');
     const root = host.attachShadow({ mode: 'open' });
-    root.innerHTML = `<style>
+    root.innerHTML = `<div class="box"><span class="tip"></span></div>`;
+    root.prepend(
+      styleEl(
+        `
       .box { position: fixed; pointer-events: none; z-index: 2147483646; box-sizing: border-box;
              border: 2px solid #7c3aed; background: rgba(124, 58, 237, .12); border-radius: 3px; display: none; }
       .tip { position: absolute; left: -2px; top: 100%; margin-top: 4px; white-space: nowrap;
              font: 11px/16px ui-monospace, monospace; color: #fff; background: #7c3aed; padding: 1px 6px; border-radius: 3px; }
-      .tip.warn { background: #b45309; }
-    </style><div class="box"><span class="tip"></span></div>`;
+      .tip.warn { background: #b45309; }`,
+        options.nonce,
+      ),
+    );
     const box = root.querySelector<HTMLElement>('.box')!;
     const tip = root.querySelector<HTMLElement>('.tip')!;
     document.documentElement.appendChild(host);

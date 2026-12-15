@@ -1,3 +1,4 @@
+import { getGlobalNonce } from '@walkloom/core';
 const STYLE_ID = 'walkloom-voice-styles';
 
 export const VOICE_CSS = `
@@ -83,7 +84,8 @@ export function injectVoiceStyles(nonce?: string): void {
   if (typeof document === 'undefined' || document.getElementById(STYLE_ID)) return;
   const style = document.createElement('style');
   style.id = STYLE_ID;
-  if (nonce) style.nonce = nonce;
+  const cspNonce = nonce ?? getGlobalNonce();
+  if (cspNonce) style.nonce = cspNonce;
   style.textContent = VOICE_CSS;
   document.head.appendChild(style);
 }

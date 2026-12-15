@@ -152,7 +152,16 @@ export class PersistenceManager {
   private prefix: string;
   private expiryMs: number;
 
-  constructor(private config: PersistenceConfig = {}) {
+  /**
+   * `version` is the tour's `WalkLoomConfig.version`. It is stamped on saved progress;
+   * an unfinished record from a different version is discarded (step indices may no
+   * longer line up), while completed/dismissed records are kept so a version bump never
+   * re-shows a tour the user already finished. Change the tour id to re-show it.
+   */
+  constructor(
+    private config: PersistenceConfig = {},
+    private readonly version?: string,
+  ) {
     this.adapter = createAdapter(config.storage ?? 'localStorage', config.customStorage);
     this.prefix = config.key ?? 'walkloom';
     this.expiryMs = config.expiresAfter ? parseExpiry(config.expiresAfter) : Infinity;
@@ -167,6 +176,7 @@ export class PersistenceManager {
 
     const payload = {
       ...data,
+      ...(this.version !== undefined && { version: this.version }),
       lastActiveAt: Date.now(),
     };
     await this.adapter.set(this.key(data.tourId), JSON.stringify(payload));
@@ -189,6 +199,17 @@ export class PersistenceManager {
         }
       }
 
+      const stale =
+        this.version !== undefined &&
+        data.version !== undefined &&
+        data.version !== this.version &&
+        !data.completed &&
+        !data.dismissed;
+      if (stale) {
+        await this.clearProgress(tourId);
+        return null;
+      }
+
       return data;
     } catch {
       return null;
@@ -204,19 +225,26 @@ export class PersistenceManager {
     return data?.completed ?? false;
   }
 
+  /**
+   * Removes every record under this prefix from the Web Storage area in use
+   * (localStorage or sessionStorage). A custom adapter cannot be enumerated: erase
+   * those records server-side (e.g. on account deletion).
+   */
   async clearAll(): Promise<void> {
-    // For standard storage, we look for keys with our prefix
-    if (typeof localStorage !== 'undefined') {
-      const keysToRemove: string[] = [];
-      for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (key?.startsWith(this.prefix)) {
-          keysToRemove.push(key);
-        }
-      }
-      for (const key of keysToRemove) {
-        localStorage.removeItem(key);
-      }
+    const kind = this.config.storage ?? 'localStorage';
+    if (kind !== 'localStorage' && kind !== 'sessionStorage') return;
+    let area: Storage;
+    try {
+      area = kind === 'localStorage' ? localStorage : sessionStorage;
+    } catch {
+      return; // unavailable (SSR, privacy mode)
     }
+    const prefix = `${this.prefix}:`;
+    const keys: string[] = [];
+    for (let i = 0; i < area.length; i++) {
+      const key = area.key(i);
+      if (key?.startsWith(prefix)) keys.push(key);
+    }
+    for (const key of keys) area.removeItem(key);
   }
 }
