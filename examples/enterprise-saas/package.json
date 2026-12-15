@@ -1,7 +1,7 @@
 {
   "name": "@walkloom/example-enterprise-saas",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.0.1",
   "description": "Reference integration: WalkLoom in a multi-tenant SaaS app (per-user progress, CMS tours, consent analytics, server-side AI, strict CSP).",
   "type": "module",
   "engines": {
