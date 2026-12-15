@@ -256,7 +256,13 @@ describe('TourManager', () => {
     const tabA = new TourManager({ sync: 'test-sync', router: fakeRouter() });
     const tabB = new TourManager({ sync: 'test-sync', router: fakeRouter() });
     const a = tour('onboarding');
-    const b = new WalkLoomEngine({ id: 'onboarding', headless: true, steps: [{ type: 'modal' }] });
+    // Real tabs are separate pages with separate tour locks; this one shares ours.
+    const b = new WalkLoomEngine({
+      id: 'onboarding',
+      headless: true,
+      behavior: { concurrency: 'parallel' },
+      steps: [{ type: 'modal' }],
+    });
     engines.push(b);
     tabA.register(a);
     tabB.register(b);

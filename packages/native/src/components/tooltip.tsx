@@ -7,6 +7,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { View, Text, TouchableOpacity, Dimensions } from 'react-native';
 import type { WalkLoomEngine, PlatformRect, Placement } from '@walkloom/core';
+import { measureTarget } from '../measure';
+import { useOptionalNativeContext } from '../provider';
 
 export interface TourTooltipProps {
   engine: WalkLoomEngine;
@@ -23,10 +25,6 @@ export interface TooltipContext {
   next: () => void;
   prev: () => void;
   skip: () => void;
-}
-
-interface MeasurableView {
-  measureInWindow(cb: (x: number, y: number, w: number, h: number) => void): void;
 }
 
 const TOOLTIP_MARGIN = 8;
@@ -57,19 +55,19 @@ export function TourTooltip({ engine, renderContent }: TourTooltipProps) {
   const [state, setState] = useState(engine.getState());
   const [targetRect, setTargetRect] = useState<PlatformRect | null>(null);
 
+  const measure = useOptionalNativeContext()?.measure;
+
   useEffect(() => {
+    let measureToken = 0;
     return engine.subscribe((s) => {
       setState(s);
-      const el = s.currentStep?.element as MeasurableView | null;
-      if (el?.measureInWindow) {
-        el.measureInWindow((x, y, w, h) => {
-          setTargetRect({ x, y, width: w, height: h });
-        });
-      } else {
-        setTargetRect(null);
-      }
+      const el = s.currentStep?.element;
+      const token = ++measureToken;
+      void measureTarget(el, measure).then((rect) => {
+        if (token === measureToken) setTargetRect(rect);
+      });
     });
-  }, [engine]);
+  }, [engine, measure]);
 
   if (state.status !== 'active' || !state.currentStep) return null;
 

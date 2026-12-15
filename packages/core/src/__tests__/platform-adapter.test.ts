@@ -82,11 +82,17 @@ describe('PlatformAdapter', () => {
     const steps: StepConfig[] = [{ id: 'a', target: 'missing', title: 'First', content: 'Hello' }];
 
     const onError = vi.fn();
-    engine = new WalkLoomEngine({ steps, headless: true, platform, onError });
+    engine = new WalkLoomEngine({
+      steps,
+      headless: true,
+      platform,
+      onError,
+      behavior: { targetTimeout: 0 },
+    });
     await engine.start();
 
     expect(onError).toHaveBeenCalled();
-    expect(engine.getState().status).toBe('completed');
+    expect(engine.getState().status).toBe('errored');
   });
 
   it('works with anchorless steps without calling resolveTarget', async () => {
@@ -173,5 +179,21 @@ describe('PlatformAdapter', () => {
     expect(scrollTo).toHaveBeenCalledWith(el, expect.any(Object));
 
     el.remove();
+  });
+
+  it('retries resolveTarget until a late-mounting view appears', async () => {
+    let view: object | null = null;
+    const platform: PlatformAdapter = { resolveTarget: () => view };
+    engine = new WalkLoomEngine({
+      steps: [{ id: 'a', target: 'late', title: 'Late' }],
+      headless: true,
+      platform,
+      behavior: { targetTimeout: 1000, targetRetryInterval: 10 },
+    });
+    const started = engine.start();
+    setTimeout(() => (view = { mounted: true }), 50);
+    await started;
+    expect(engine.getState().status).toBe('active');
+    expect(engine.getState().currentStep?.element).toEqual({ mounted: true });
   });
 });

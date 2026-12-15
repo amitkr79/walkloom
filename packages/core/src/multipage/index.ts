@@ -10,7 +10,12 @@ export interface MultiPageConfig {
   pages: PageConfig[];
   steps: MultiPageStepConfig[];
   persistence?: {
-    storage?: 'localStorage' | 'sessionStorage';
+    /**
+     * Web Storage area, or your own synchronous store (e.g. a cache hydrated from
+     * your API at login and written through to it) for per-user, cross-device state.
+     * It must be synchronous: state is read as each page loads.
+     */
+    storage?: 'localStorage' | 'sessionStorage' | MultiPageStorage;
     key?: string;
   };
   urlMatching?: 'exact' | 'startsWith' | 'regex';
@@ -46,18 +51,29 @@ export interface MultiPageState {
   status: 'active' | 'completed' | 'paused' | 'idle';
 }
 
-type MultiPageStorageBackend = Storage;
+/** Synchronous key/value store for multi-page state (a subset of `Storage`). */
+export type MultiPageStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 const DEFAULT_KEY_PREFIX = 'walkloom_mp_';
 
-function getStorage(type: 'localStorage' | 'sessionStorage'): MultiPageStorageBackend {
-  return type === 'sessionStorage' ? sessionStorage : localStorage;
+/** Resolves the configured store; null when Web Storage is unavailable (SSR, privacy mode). */
+function getStorage(
+  type: 'localStorage' | 'sessionStorage' | MultiPageStorage,
+): MultiPageStorage | null {
+  if (typeof type !== 'string') return type;
+  try {
+    return type === 'sessionStorage' ? sessionStorage : localStorage;
+  } catch {
+    return null;
+  }
 }
 
 export class MultiPageCoordinator {
   private config: MultiPageConfig;
   private state: MultiPageState;
-  private storage: MultiPageStorageBackend;
+  private storage: MultiPageStorage | null;
+  /** Web Storage area name for the privacy registry; null for a custom store. */
+  private readonly storageKind: 'localStorage' | 'sessionStorage' | null;
   private storageKey: string;
   private broadcastChannel: BroadcastChannel | null = null;
   private routeCleanup: (() => void) | null = null;
@@ -68,7 +84,9 @@ export class MultiPageCoordinator {
   constructor(config: MultiPageConfig) {
     this.config = config;
     this.router = config.router ?? browserRouter();
-    this.storage = getStorage(config.persistence?.storage ?? 'localStorage');
+    const storage = config.persistence?.storage ?? 'localStorage';
+    this.storage = getStorage(storage);
+    this.storageKind = typeof storage === 'string' ? storage : null;
     this.storageKey = config.persistence?.key ?? `${DEFAULT_KEY_PREFIX}${config.tourId}`;
     this.state = this.loadState() ?? this.createInitialState();
 
@@ -349,7 +367,7 @@ export class MultiPageCoordinator {
 
   private loadState(): MultiPageState | null {
     try {
-      const raw = this.storage.getItem(this.storageKey);
+      const raw = this.storage?.getItem(this.storageKey);
       if (!raw) return null;
       return JSON.parse(raw) as MultiPageState;
     } catch {
@@ -359,11 +377,8 @@ export class MultiPageCoordinator {
 
   private saveState(): void {
     try {
-      registerStorageKey(
-        this.storageKey,
-        this.storage === sessionStorage ? 'sessionStorage' : 'localStorage',
-      );
-      this.storage.setItem(this.storageKey, JSON.stringify(this.state));
+      if (this.storageKind) registerStorageKey(this.storageKey, this.storageKind);
+      this.storage?.setItem(this.storageKey, JSON.stringify(this.state));
     } catch {
       // storage unavailable or quota exceeded
     }
@@ -371,7 +386,7 @@ export class MultiPageCoordinator {
 
   private clearState(): void {
     try {
-      this.storage.removeItem(this.storageKey);
+      this.storage?.removeItem(this.storageKey);
     } catch {
       // ignore
     }

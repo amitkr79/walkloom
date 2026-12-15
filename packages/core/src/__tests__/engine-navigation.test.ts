@@ -116,8 +116,32 @@ describe('WalkLoomEngine navigation', () => {
     const onError = vi.fn();
     engine = new WalkLoomEngine({ headless: true, onError, steps: [{ id: 'bad' }] });
     await engine.start();
-    expect(onError).toHaveBeenCalledOnce();
+    // The missing target, then the tour failing because nothing could be shown.
+    expect(onError).toHaveBeenCalledTimes(2);
+    expect(onError).toHaveBeenLastCalledWith(expect.any(Error), { reason: 'no-step-shown' });
+    expect(engine.getState().status).toBe('errored');
+  });
+
+  it('completes when at least one step was shown even if later targets are missing', async () => {
+    engine = new WalkLoomEngine({
+      headless: true,
+      steps: [{ id: 'ok', type: 'modal', title: 'Hi' }, { id: 'bad' }],
+    });
+    await engine.start();
+    await engine.next();
     expect(engine.getState().status).toBe('completed');
+  });
+
+  it('surfaces exceptions thrown by event listeners as tour:error', async () => {
+    const onError = vi.fn();
+    engine = new WalkLoomEngine({ headless: true, onError, steps: [{ id: 'm', type: 'modal' }] });
+    const boom = new Error('listener broke');
+    engine.on('tour:start', () => {
+      throw boom;
+    });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    await engine.start();
+    expect(onError).toHaveBeenCalledWith(boom, { event: 'tour:start', source: 'listener' });
   });
 
   it('drops stale transitions when navigation overlaps', async () => {

@@ -78,6 +78,7 @@ export type {
   BehaviorConfig,
   PersistenceConfig,
   TriggerConfig,
+  TriggerStateStorage,
   BranchConfig,
   AnimationConfig,
   LocaleConfig,
@@ -110,3 +111,5 @@ export type { A11yConfig } from './accessibility';
 
 // Action steps (advance when the user does the thing)
 export { normalizeAction, actionEventName } from './actions';
+
+export { setGlobalNonce, getGlobalNonce } from './nonce';

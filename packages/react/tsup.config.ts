@@ -6,7 +6,8 @@ export default defineConfig({
   dts: true,
   sourcemap: true,
   clean: true,
-  treeshake: true,
+  // No rollup treeshake pass: it strips the 'use client' banner (esbuild already
+  // tree-shakes this single-entry build), which Next.js App Router needs.
   splitting: false,
   minify: false,
   external: ['react', 'react-dom', '@walkloom/core', '@walkloom/ui'],

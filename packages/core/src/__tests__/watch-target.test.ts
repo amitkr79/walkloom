@@ -20,7 +20,9 @@ describe('watching a shown step’s target', () => {
     target.checkVisibility = checks;
     const engine = new WalkLoomEngine({
       steps: [{ target: 'save', title: 'Save' }],
-      behavior: { scrollBehavior: 'none' },
+      // Park the safety-net poll (min 200ms) so these tests observe only
+      // mutation-driven work; under CI load the tick loop below outlasts 200ms.
+      behavior: { scrollBehavior: 'none', targetRetryInterval: 60_000 },
     });
     return { engine, panel, clock, checks };
   }
