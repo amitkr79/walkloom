@@ -9,6 +9,9 @@
   "bin": {
     "walkloom": "./dist/cli.js"
   },
+  "engines": {
+    "node": ">=18"
+  },
   "exports": {
     ".": {
       "import": {

@@ -1,5 +1,5 @@
 import type { WalkLoomEngine } from '@walkloom/core';
-import { DevToolsAgent } from '../agent';
+import { DevToolsAgent, type AgentBuilderOptions } from '../agent';
 import { installHook } from '../hook';
 import { createChannel } from '../transport';
 import { mountPanel, type PanelHandle } from './index';
@@ -14,6 +14,10 @@ export interface InspectorOptions {
   position?: 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left';
   width?: number;
   height?: number;
+  /** CSP nonce for every style element DevTools injects (default: `setGlobalNonce`). */
+  nonce?: string;
+  /** Signed-in editor, `authorize` gate and `onSave` for the builder it opens. */
+  builder?: AgentBuilderOptions;
 }
 
 export interface InspectorHandle {
@@ -37,6 +41,8 @@ export function openInspector(options: InspectorOptions = {}): InspectorHandle {
     // In-page: the inspector and the app share a document, so the builder is
     // simply imported here — and only when it is actually asked for.
     loadBuilder: () => import('../builder/index'),
+    nonce: options.nonce,
+    builder: options.builder,
   });
 
   const width = options.width ?? 560;
@@ -116,7 +122,7 @@ export function openInspector(options: InspectorOptions = {}): InspectorHandle {
     grip.addEventListener('pointerup', up);
   });
 
-  const panel = mountPanel(content, panelSide);
+  const panel = mountPanel(content, panelSide, { nonce: options.nonce });
   const handle: InspectorHandle = {
     panel,
     agent,

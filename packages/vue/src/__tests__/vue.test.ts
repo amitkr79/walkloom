@@ -1,6 +1,7 @@
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { defineComponent, h, nextTick, ref } from 'vue';
 import { mount, flushPromises } from '@vue/test-utils';
+import { WalkLoomEngine } from '@walkloom/core';
 import {
   WalkLoomPlugin,
   WalkLoomTour,
@@ -211,5 +212,63 @@ describe('@walkloom/vue', () => {
     };
     plugin(fakeNuxtApp as Parameters<typeof plugin>[0]);
     expect(installed).toBe(true);
+  });
+
+  describe('trigger', () => {
+    function mountTour(trigger: 'first-visit' | 'page-load', autoStartDelay?: number) {
+      const App = defineComponent({
+        render: () =>
+          h('div', [
+            h('button', { 'data-tour': 'a' }, 'A'),
+            h(WalkLoomTour, {
+              id: 'visit',
+              trigger,
+              autoStartDelay,
+              steps: [{ target: 'a', title: 'Welcome' }],
+              options: { behavior },
+            }),
+            h(Probe),
+          ]),
+      });
+      return mount(App, { global: { plugins: [WalkLoomPlugin] }, attachTo: document.body });
+    }
+    const Probe = defineComponent({
+      setup: () => ({ tour: useTour('visit') }),
+      render() {
+        return h('span', { 'data-test': 'status' }, this.tour.state.value.status);
+      },
+    });
+    const status = (w: ReturnType<typeof mountTour>) => w.get('[data-test="status"]').text();
+
+    afterEach(() => localStorage.clear());
+
+    it('first-visit starts once, then stays closed after it was completed', async () => {
+      const first = mountTour('first-visit');
+      await vi.waitFor(async () => {
+        await flushPromises();
+        expect(status(first)).toBe('active');
+      });
+      await (
+        first.findComponent(Probe).vm as unknown as { tour: { complete: () => Promise<void> } }
+      ).tour.complete();
+      first.unmount();
+
+      const second = mountTour('first-visit');
+      await flushPromises();
+      await new Promise((r) => setTimeout(r, 30));
+      await flushPromises();
+      expect(status(second)).toBe('idle');
+      second.unmount();
+    });
+
+    it('does not start if unmounted before autoStartDelay elapses', async () => {
+      const start = vi.spyOn(WalkLoomEngine.prototype, 'start');
+      const w = mountTour('page-load', 50);
+      await flushPromises();
+      w.unmount();
+      await new Promise((r) => setTimeout(r, 80));
+      expect(start).not.toHaveBeenCalled();
+      start.mockRestore();
+    });
   });
 });

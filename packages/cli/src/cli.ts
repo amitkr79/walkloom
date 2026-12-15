@@ -1,4 +1,5 @@
 import { parseArgs } from 'node:util';
+import { createRequire } from 'node:module';
 import { createInterface } from 'node:readline/promises';
 import { access, readFile, writeFile, mkdir } from 'node:fs/promises';
 import { join, basename, extname, dirname } from 'node:path';
@@ -17,12 +18,14 @@ import type { DevToolsSession } from './devtools';
 import { migrate, formatMigrationResult, type SourceLibrary } from './migrate';
 import { runCodemod, formatCodemodReport, CODEMOD_SOURCES, type CodemodSource } from './codemod';
 import { checkTours, formatCheckReport, type CheckBrowser } from './check';
+import { expandTourGlobs } from './files';
 import type { WalkLoomConfig } from '@walkloom/core';
 import type { ReviewCommand } from './review';
 import { buildVoiceAssets, formatVoiceBuildReport, type TTSProviderName } from './voice';
 import { checkSiteIndex, formatIndexCheckReport, formatIndexReport, indexSite } from './index-site';
 
-const VERSION = '0.0.1';
+// Read from package.json (one level up from both src/ and dist/) so it never drifts.
+const VERSION = (createRequire(import.meta.url)('../package.json') as { version: string }).version;
 
 const HELP = `walkloom ${VERSION}
 
@@ -95,6 +98,14 @@ const PROVIDERS: BuiltinProviderName[] = ['claude', 'gemini', 'openai'];
 const TTS_PROVIDERS: TTSProviderName[] = ['openai', 'gemini', 'elevenlabs'];
 
 class UsageError extends Error {}
+
+async function expandGlobs(files: string[]): Promise<string[]> {
+  try {
+    return await expandTourGlobs(files);
+  } catch (err) {
+    throw new UsageError((err as Error).message);
+  }
+}
 
 function oneOf<T extends string>(
   value: string | undefined,
@@ -214,6 +225,7 @@ export async function run(
         deep: { type: 'boolean' },
         json: { type: 'boolean' },
         strict: { type: 'boolean', default: true },
+        'no-strict': { type: 'boolean' },
         config: { type: 'string', short: 'c' },
         'no-config': { type: 'boolean' },
         yes: { type: 'boolean', short: 'y' },
@@ -277,11 +289,14 @@ export async function run(
         for (const w of loaded.warnings) error(`walkloom: ${basename(file)}: ${w}`);
       }
     }
-    // Commands whose positionals are not tour files never take them from config.
-    const takesTours = !['init', 'generate', 'devtools'].includes(command);
+    // Commands whose positionals are not tour files never take them from config;
+    // review's first positional is its action, so it reads config after shifting it.
+    const takesTours = !['init', 'generate', 'devtools', 'review'].includes(command);
     if (files.length === 0 && cfg.tours?.length && takesTours) {
       files = [...cfg.tours];
     }
+    // Config globs and globs from shells that don't expand them (cmd, PowerShell).
+    if (takesTours) files = await expandGlobs(files);
     const typescript = values.js ? false : (cfg.typescript ?? true);
 
     switch (command) {
@@ -595,7 +610,7 @@ export async function run(
           url: checkUrl,
           tours,
           timeout,
-          strict: values.strict !== false && cfg.check?.strict !== false,
+          strict: !values['no-strict'] && values.strict !== false && cfg.check?.strict !== false,
           deep: values.deep ?? cfg.check?.deep,
           launch: () => launchPlaywright(),
         });
@@ -668,6 +683,7 @@ export async function run(
           'review action',
         ) as ReviewCommand;
         if (files.length === 0 && cfg.tours?.length) files = [...cfg.tours];
+        files = await expandGlobs(files);
         if (files.length === 0)
           throw new UsageError(`review ${action} needs at least one tour file`);
         if ((action === 'comment' || action === 'resolve') && files.length !== 1)

@@ -5,6 +5,7 @@ import { targetFor, pickElement } from '../builder/picker';
 // @walkloom/ui (WalkLoomUI) at runtime.  Mock them so the builder tests
 // exercise the builder's own DOM logic without pulling in the full engine.
 vi.mock('@walkloom/core', () => ({
+  getGlobalNonce: () => undefined,
   WalkLoomEngine: class {
     on() {}
     start() {
@@ -360,6 +361,57 @@ describe('openBuilder', () => {
     const items = shadow.querySelectorAll('.item');
     expect(items[0]!.classList.contains('sel')).toBe(true);
     expect(items[1]!.classList.contains('sel')).toBe(false);
+    handle.close();
+  });
+});
+
+describe('openBuilder host hooks', () => {
+  const config = { id: 'test', steps: [{ target: 's1', title: 'A' }] };
+  const shadow = () => document.querySelector('[data-walkloom-builder="app"]')!.shadowRoot!;
+  const clickSave = async () => {
+    shadow().querySelector<HTMLElement>('[data-tab="export"]')!.click();
+    const save = [...shadow().querySelectorAll('button')].find((b) => b.textContent === 'Save')!;
+    save.click();
+    await new Promise((r) => setTimeout(r, 0));
+  };
+
+  it('puts the CSP nonce on every style element it injects', async () => {
+    const handle = await openBuilder({ config, storageKey: false, nonce: 'n0nce' });
+    const styles = document.querySelectorAll('[data-walkloom-builder]');
+    for (const host of styles) {
+      const style = host.shadowRoot!.querySelector('style')!;
+      expect(style.nonce).toBe('n0nce');
+    }
+    handle.close();
+  });
+
+  it('rejects before mounting when authorize denies open', async () => {
+    const authorize = vi.fn((action: string) => action !== 'open');
+    await expect(
+      openBuilder({ config, storageKey: false, authorize, user: { id: 'u1' } }),
+    ).rejects.toThrow(/Not allowed/);
+    expect(authorize).toHaveBeenCalledWith('open', { user: { id: 'u1' } });
+    expect(document.querySelector('[data-walkloom-builder]')).toBeNull();
+  });
+
+  it('gates Save and passes the signed-in user to onSave', async () => {
+    const onSave = vi.fn();
+    let canSave = false;
+    const user = { id: 'u1', name: 'Ada' };
+    const handle = await openBuilder({
+      config,
+      storageKey: false,
+      user,
+      onSave,
+      authorize: (action) => action !== 'save' || canSave,
+    });
+    expect(shadow().querySelector('.who')!.textContent).toBe('Ada');
+    await clickSave();
+    expect(onSave).not.toHaveBeenCalled();
+    expect(shadow().querySelector('.foot')!.textContent).toMatch(/not allowed to save/);
+    canSave = true;
+    await clickSave();
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ id: 'test' }), { user });
     handle.close();
   });
 });

@@ -98,8 +98,16 @@ export function useTour(tourId: string): UseTourReturn {
 export interface CreateTourOptions {
   /** UI options for this tour, overriding the plugin default. `false` = headless. */
   ui?: WalkLoomUIConfig | false;
-  /** Start automatically once mounted. */
+  /** Start automatically once mounted. Same as `trigger: 'page-load'`. */
   autoStart?: boolean;
+  /**
+   * `manual` (default): call `start()` yourself. `page-load`: start on mount.
+   * `first-visit`: start on mount unless a previous visit completed or
+   * dismissed it (enables persistence unless you configure it).
+   */
+  trigger?: 'manual' | 'first-visit' | 'page-load';
+  /** Delay before an automatic start, in ms (default 0). */
+  autoStartDelay?: number;
   /** DOM element to render the UI into (escapes z-index stacking contexts). */
   container?: HTMLElement;
 }
@@ -117,9 +125,16 @@ export function useCreateTour(
   const engineRef = shallowRef<WalkLoomEngine | null>(null);
   let ui: WalkLoomUI | null = null;
   let disposed = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const trigger = options.trigger ?? (options.autoStart ? 'page-load' : 'manual');
 
   onMounted(async () => {
-    const engine = new WalkLoomEngine({ ...config, id });
+    const engine = new WalkLoomEngine({
+      ...config,
+      id,
+      persistence:
+        config.persistence ?? (trigger === 'first-visit' ? { enabled: true } : undefined),
+    });
     const uiConfig = options.ui ?? registry.ui;
     if (uiConfig !== false && !config.headless) {
       const resolvedUI = options.container
@@ -137,11 +152,20 @@ export function useCreateTour(
     }
     registry.engines.set(id, engine);
     engineRef.value = engine;
-    if (options.autoStart) void engine.start();
+    if (trigger === 'manual') return;
+    if (trigger === 'first-visit') {
+      const saved = await engine.getSavedProgress();
+      // Finished or dismissed tours stay closed; interrupted ones start again.
+      if (disposed || saved?.completed || saved?.dismissed) return;
+    }
+    timer = setTimeout(() => {
+      if (!disposed) void engine.start();
+    }, options.autoStartDelay ?? 0);
   });
 
   onScopeDispose(() => {
     disposed = true;
+    clearTimeout(timer);
     const engine = engineRef.value;
     if (!engine) return;
     if (registry.engines.get(id) === engine) registry.engines.delete(id);

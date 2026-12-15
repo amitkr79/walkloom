@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import type { StepConfig, WalkLoomConfig } from '@walkloom/core';
 import {
@@ -18,6 +18,9 @@ import {
 } from '@walkloom/ai/localization';
 import type { CheckBrowser } from './check';
 import { CAPTURE_DOM_PROBE } from './generate';
+import { scanTourFiles } from './files';
+
+export { scanTourFiles };
 
 export interface CompileOptions {
   files: string[];
@@ -72,85 +75,6 @@ export interface DetailedCompileReport extends CompileReport {
 }
 
 type Cache = Record<string, GeneratedContent>;
-
-const IGNORE_DIRS = new Set(['node_modules', '.git', 'dist', '.turbo']);
-
-function globToRegex(pattern: string): RegExp {
-  const normalized = pattern.replace(/\\/g, '/');
-  let re = '^';
-  for (let i = 0; i < normalized.length; i++) {
-    const ch = normalized[i]!;
-    if (ch === '*' && normalized[i + 1] === '*') {
-      re += '.*';
-      i += normalized[i + 2] === '/' ? 2 : 1;
-    } else if (ch === '*') {
-      re += '[^/]*';
-    } else if (ch === '?') {
-      re += '[^/]';
-    } else {
-      re += ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    }
-  }
-  return new RegExp(`${re}$`);
-}
-
-async function walkDir(dir: string, out: string[]): Promise<void> {
-  const entries = await readdir(dir, { withFileTypes: true });
-  for (const entry of entries) {
-    if (IGNORE_DIRS.has(entry.name)) continue;
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) {
-      await walkDir(full, out);
-    } else if (
-      entry.isFile() &&
-      entry.name.endsWith('.json') &&
-      !entry.name.startsWith('.') &&
-      !entry.name.endsWith('.compiled.json')
-    ) {
-      out.push(full);
-    }
-  }
-}
-
-/**
- * Expands file paths, directories (recursive `*.json`), and simple globs
- * (`tours/*.json`, `**\/*.tour.json`) into deduplicated file paths.
- */
-export async function scanTourFiles(inputs: string[]): Promise<string[]> {
-  const found = new Set<string>();
-
-  for (const input of inputs) {
-    if (/[*?]/.test(input)) {
-      const base = input.split(/[*?]/)[0]!.replace(/[\\/][^\\/]*$/, '') || '.';
-      const all: string[] = [];
-      try {
-        await walkDir(resolve(base), all);
-      } catch {
-        continue;
-      }
-      const rx = globToRegex(resolve(input));
-      for (const file of all) {
-        if (rx.test(file.replace(/\\/g, '/'))) found.add(file);
-      }
-      continue;
-    }
-
-    try {
-      const st = await stat(input);
-      if (st.isDirectory()) {
-        const all: string[] = [];
-        await walkDir(input, all);
-        for (const f of all) found.add(f);
-      } else {
-        found.add(input);
-      }
-    } catch {
-      found.add(input); // preserve explicit path so read errors surface clearly
-    }
-  }
-
-  return Array.from(found);
-}
 
 function isInside(path: string, dir: string): boolean {
   return path.startsWith(dir.endsWith(sep) ? dir : dir + sep);

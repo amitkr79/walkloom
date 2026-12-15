@@ -71,7 +71,7 @@ export class ClaudeProvider extends StructuredProvider {
     this.track(
       response.usage?.input_tokens ?? 0,
       response.usage?.output_tokens ?? 0,
-      PRICING[this.config.model!],
+      this.config.pricing ?? PRICING[this.config.model!],
     );
 
     if (response.stop_reason === 'refusal') {

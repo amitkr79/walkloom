@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import {
   createTourStore,
   createTourState,
@@ -85,5 +85,39 @@ describe('@walkloom/svelte', () => {
   it('defineStep is a typed identity helper', () => {
     const step = defineStep({ target: 'x', title: 'Hello' });
     expect(step).toEqual({ target: 'x', title: 'Hello' });
+  });
+
+  describe('trigger', () => {
+    afterEach(() => localStorage.clear());
+    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+    it('first-visit starts once, then stays closed after it was dismissed', async () => {
+      document.body.innerHTML = '<button data-tour="a">A</button>';
+      const config = { id: 'sv-visit', steps: [{ target: 'a', title: 'Hi' }], behavior };
+      const first = createTourStore(config, { ui: false, trigger: 'first-visit' });
+      await vi.waitFor(() => expect(first.getEngine().getState().status).toBe('active'));
+      await first.skip();
+      first.destroy();
+
+      const second = createTourStore(config, { ui: false, trigger: 'first-visit' });
+      await wait(30);
+      expect(second.getEngine().getState().status).toBe('idle');
+      second.destroy();
+    });
+
+    it('page-load starts after the delay, and never if destroyed first', async () => {
+      document.body.innerHTML = '<button data-tour="a">A</button>';
+      const config = { id: 'sv-load', steps: [{ target: 'a', title: 'Hi' }], behavior };
+      const gone = createTourStore(config, { ui: false, trigger: 'page-load', autoStartDelay: 40 });
+      const start = vi.spyOn(gone.getEngine(), 'start');
+      gone.destroy();
+      await wait(60);
+      expect(start).not.toHaveBeenCalled();
+
+      const kept = createTourStore(config, { ui: false, trigger: 'page-load', autoStartDelay: 20 });
+      expect(kept.getEngine().getState().status).toBe('idle');
+      await vi.waitFor(() => expect(kept.getEngine().getState().status).toBe('active'));
+      kept.destroy();
+    });
   });
 });

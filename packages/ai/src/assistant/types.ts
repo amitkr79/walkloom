@@ -125,6 +125,24 @@ export interface ProxyEscalationResponse {
   message?: string;
 }
 
-export type ProxyEscalator = (req: ProxyEscalationRequest) => Promise<ProxyEscalationResponse>;
+/** Streaming hooks for one escalation. */
+export interface ProxyStreamOptions {
+  /** Receives answer text as the model writes it, before the final result. */
+  onText?: (delta: string) => void;
+  /** Aborts the request (a newer question, or the user cancelled). */
+  signal?: AbortSignal;
+}
+
+/**
+ * One line of a streamed proxy reply (`application/x-ndjson`): any number of
+ * `text` events, then exactly one `result`. See `encodeProxyStream`.
+ */
+export type ProxyStreamEvent =
+  { type: 'text'; delta: string } | { type: 'result'; response: ProxyEscalationResponse };
+
+export type ProxyEscalator = (
+  req: ProxyEscalationRequest,
+  stream?: ProxyStreamOptions,
+) => Promise<ProxyEscalationResponse>;
 
 export type EmbedQueryFn = (text: string) => Promise<Float32Array | number[]>;

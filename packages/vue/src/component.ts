@@ -41,6 +41,11 @@ export const WalkLoomTour = /* @__PURE__ */ defineComponent({
     },
     ui: { type: [Object, Boolean] as PropType<WalkLoomUIConfig | false>, default: undefined },
     autoStart: { type: Boolean, default: false },
+    trigger: {
+      type: String as PropType<'manual' | 'first-visit' | 'page-load'>,
+      default: undefined,
+    },
+    autoStartDelay: { type: Number, default: undefined },
     container: { type: Object as PropType<HTMLElement>, default: undefined },
   },
   setup(props, { slots }) {
@@ -66,7 +71,13 @@ export const WalkLoomTour = /* @__PURE__ */ defineComponent({
     useCreateTour(
       props.id,
       { ...props.options, steps: resolvedSteps },
-      { ui: props.ui, autoStart: props.autoStart, container: props.container },
+      {
+        ui: props.ui,
+        autoStart: props.autoStart,
+        trigger: props.trigger,
+        autoStartDelay: props.autoStartDelay,
+        container: props.container,
+      },
     );
     return () => null;
   },
