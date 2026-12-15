@@ -1,0 +1,125 @@
+{
+  "name": "@walkloom/devtools",
+  "version": "0.1.0",
+  "description": "Developer tools for WalkLoom — browser extension, visual editor, debugger",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./codegen": {
+      "import": {
+        "types": "./dist/codegen.d.ts",
+        "default": "./dist/codegen.js"
+      },
+      "require": {
+        "types": "./dist/codegen.d.cts",
+        "default": "./dist/codegen.cjs"
+      }
+    },
+    "./panel": {
+      "import": {
+        "types": "./dist/panel.d.ts",
+        "default": "./dist/panel.js"
+      },
+      "require": {
+        "types": "./dist/panel.d.cts",
+        "default": "./dist/panel.cjs"
+      }
+    },
+    "./inspector": {
+      "import": {
+        "types": "./dist/inspector.d.ts",
+        "default": "./dist/inspector.js"
+      },
+      "require": {
+        "types": "./dist/inspector.d.cts",
+        "default": "./dist/inspector.cjs"
+      }
+    },
+    "./hook": {
+      "import": {
+        "types": "./dist/hook.d.ts",
+        "default": "./dist/hook.js"
+      },
+      "require": {
+        "types": "./dist/hook.d.cts",
+        "default": "./dist/hook.cjs"
+      }
+    },
+    "./builder": {
+      "import": {
+        "types": "./dist/builder.d.ts",
+        "default": "./dist/builder.js"
+      },
+      "require": {
+        "types": "./dist/builder.d.cts",
+        "default": "./dist/builder.cjs"
+      }
+    },
+    "./review": {
+      "import": {
+        "types": "./dist/review.d.ts",
+        "default": "./dist/review.js"
+      },
+      "require": {
+        "types": "./dist/review.d.cts",
+        "default": "./dist/review.cjs"
+      }
+    },
+    "./builder/global": "./dist/builder.global.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsup && node ../../scripts/sri.mjs dist builder.global.js",
+    "dev": "tsup --watch",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "eslint src/",
+    "lint:fix": "eslint src/ --fix",
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "@walkloom/core": "workspace:*",
+    "@walkloom/ui": "workspace:*"
+  },
+  "devDependencies": {
+    "tsup": "^8.3.0",
+    "vitest": "^4.1.12",
+    "typescript": "^5.7.0"
+  },
+  "keywords": [
+    "tour",
+    "product-tour",
+    "devtools",
+    "debugger",
+    "visual-editor",
+    "browser-extension"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/amitkr79/walkloom",
+    "directory": "packages/devtools"
+  },
+  "homepage": "https://walkloom.dev",
+  "publishConfig": {
+    "access": "public"
+  }
+}

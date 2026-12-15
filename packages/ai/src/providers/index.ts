@@ -1,0 +1,99 @@
+export interface AITargetResult {
+  selector: string;
+  confidence: number;
+  reasoning: string;
+  alternatives?: Array<{ selector: string; confidence: number }>;
+}
+
+export interface ContentContext {
+  stepTitle?: string;
+  elementDescription?: string;
+  elementTag?: string;
+  elementText?: string;
+  pageTitle?: string;
+  pageUrl?: string;
+  userRole?: string;
+  tone?: 'friendly' | 'professional' | 'casual' | 'technical' | 'playful' | 'concise';
+  language?: string;
+}
+
+export interface GeneratedContent {
+  title: string;
+  content: string;
+  cta?: string;
+}
+
+export interface UserSignal {
+  type:
+    | 'dwell'
+    | 'skip'
+    | 'back'
+    | 'click'
+    | 'rage-click'
+    | 'hesitation'
+    | 'idle'
+    | 'tab-hidden'
+    | 'scroll'
+    | 'complete'
+    | 'custom';
+  value: unknown;
+  timestamp: number;
+  stepIndex?: number;
+}
+
+export type UserLevel = 'beginner' | 'intermediate' | 'advanced';
+
+export interface UserClassification {
+  level: UserLevel;
+  confidence: number;
+  traits: string[];
+  behavior?: 'engaged' | 'confused' | 'rushing' | 'stuck' | 'expert' | 'distracted';
+}
+
+export interface GeneratedTourStep {
+  /** CSS selector for the step's anchor; empty for a modal step. */
+  selector: string;
+  title: string;
+  content: string;
+  placement?: 'top' | 'bottom' | 'left' | 'right';
+}
+
+export interface AIProviderConfig {
+  apiKey: string;
+  model?: string;
+  maxTokens?: number;
+  baseUrl?: string;
+}
+
+export interface AIUsage {
+  inputTokens: number;
+  outputTokens: number;
+  totalCost: number;
+  callCount: number;
+}
+
+export interface AIProvider {
+  readonly name: string;
+
+  findElement(description: string, domContext: string): Promise<AITargetResult>;
+
+  generateContent(context: ContentContext): Promise<GeneratedContent>;
+
+  classifyUser(signals: UserSignal[]): Promise<UserClassification>;
+
+  /** Optional: drafts tour steps from a plain-language request and the page DOM. */
+  generateTour?(prompt: string, domContext: string): Promise<GeneratedTourStep[]>;
+
+  getUsage(): AIUsage;
+  resetUsage(): void;
+}
+
+export { ClaudeProvider } from './claude';
+export { GeminiProvider } from './gemini';
+export { OpenAIProvider } from './openai';
+export type { OpenAIProviderConfig } from './openai';
+export { CustomProvider } from './custom';
+export type { CustomProviderConfig } from './custom';
+export { GuardedProvider, guardProvider } from './guard';
+export type { ProviderGuardConfig } from './guard';
+// Provider registry (resolveProvider, …) is exported from `@walkloom/ai/build`.

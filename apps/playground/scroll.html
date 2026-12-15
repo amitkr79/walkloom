@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>WalkLoom scroll fixture</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: system-ui, sans-serif;
+        background: #fff;
+        color: #111;
+      }
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        height: 120px;
+        background: #222;
+        color: #fff;
+        display: flex;
+        align-items: center;
+        padding: 0 16px;
+      }
+      .spacer {
+        height: 1500px;
+      }
+      .panel {
+        height: 220px;
+        overflow: auto;
+        border: 2px solid #888;
+        margin: 16px;
+      }
+      .panel .inner {
+        height: 160px;
+        overflow: auto;
+        border: 2px dashed #888;
+        margin: 600px 8px 400px;
+      }
+      .wide {
+        width: 320px;
+        overflow-x: auto;
+        border: 2px solid #888;
+        margin: 16px;
+        white-space: nowrap;
+      }
+      .wide span {
+        display: inline-block;
+        width: 140px;
+        padding: 8px;
+      }
+      .target {
+        background: #fde68a;
+        padding: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>Sticky header (120px)</header>
+    <div class="spacer"></div>
+    <div class="target" data-tour="under-header">
+      Lands under the sticky header if scrolled naively
+    </div>
+    <div class="panel" id="outer">
+      <div class="inner" id="inner">
+        <div style="height: 500px"></div>
+        <div class="target" data-tour="nested">Nested target (two scroll containers deep)</div>
+        <div style="height: 500px"></div>
+      </div>
+    </div>
+    <div class="wide" id="wide">
+      <span>Col 1</span><span>Col 2</span><span>Col 3</span><span>Col 4</span><span>Col 5</span>
+      <span>Col 6</span><span class="target" data-tour="far-right">Far right</span>
+    </div>
+    <div style="display: none">
+      <button data-tour="collapsed">Inside a collapsed section</button>
+    </div>
+    <div class="spacer"></div>
+    <script type="module" src="/src/fixture.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,238 @@
+[
+  {
+    "name": "@walkloom/core (own code)",
+    "path": "packages/core/dist/index.js",
+    "import": "*",
+    "ignore": ["@floating-ui/dom"],
+    "limit": "17 KB"
+  },
+  {
+    "name": "@walkloom/core (with floating-ui)",
+    "path": "packages/core/dist/index.js",
+    "import": "*",
+    "limit": "23 KB"
+  },
+  {
+    "name": "@walkloom/core/lite",
+    "path": "packages/core/dist/lite.js",
+    "import": "*",
+    "limit": "6 KB"
+  },
+  {
+    "name": "@walkloom/core/content (runtime + sync)",
+    "path": "packages/core/dist/content.js",
+    "import": "{ createContent, syncWithManager }",
+    "limit": "5 KB"
+  },
+  {
+    "name": "@walkloom/core/content (all, with every CMS and flag adapter)",
+    "path": "packages/core/dist/content.js",
+    "import": "*",
+    "limit": "7 KB"
+  },
+  {
+    "name": "@walkloom/ui (WalkLoomUI)",
+    "path": "packages/ui/dist/index.js",
+    "import": "{ WalkLoomUI }",
+    "ignore": ["@walkloom/core"],
+    "limit": "30 KB"
+  },
+  {
+    "name": "@walkloom/ui (all)",
+    "path": "packages/ui/dist/index.js",
+    "import": "*",
+    "ignore": ["@walkloom/core"],
+    "limit": "37.4 KB"
+  },
+  {
+    "name": "@walkloom/ui/shapes",
+    "path": "packages/ui/dist/shapes.js",
+    "import": "*",
+    "ignore": ["@walkloom/core"],
+    "limit": "5.8 KB"
+  },
+  {
+    "name": "@walkloom/ui/cursor",
+    "path": "packages/ui/dist/cursor.js",
+    "import": "*",
+    "ignore": ["@walkloom/core"],
+    "limit": "3.2 KB"
+  },
+  {
+    "name": "@walkloom/ui/miniplayer",
+    "path": "packages/ui/dist/miniplayer.js",
+    "import": "*",
+    "ignore": ["@walkloom/core"],
+    "limit": "5.2 KB"
+  },
+  {
+    "name": "@walkloom/ui/voice",
+    "path": "packages/ui/dist/voice.js",
+    "import": "*",
+    "ignore": ["@walkloom/core"],
+    "limit": "6.5 KB"
+  },
+  {
+    "name": "@walkloom/ui/assistant",
+    "path": "packages/ui/dist/assistant.js",
+    "import": "*",
+    "ignore": ["@walkloom/core"],
+    "limit": "4.5 KB"
+  },
+  {
+    "name": "@walkloom/react",
+    "path": "packages/react/dist/index.js",
+    "import": "*",
+    "ignore": ["react", "react-dom", "@walkloom/core", "@walkloom/ui"],
+    "limit": "5 KB"
+  },
+  {
+    "name": "@walkloom/vue",
+    "path": "packages/vue/dist/index.js",
+    "import": "*",
+    "ignore": ["vue", "@walkloom/core", "@walkloom/ui"],
+    "limit": "5 KB"
+  },
+  {
+    "name": "@walkloom/ai",
+    "path": "packages/ai/dist/index.js",
+    "import": "*",
+    "ignore": [
+      "@walkloom/core",
+      "@anthropic-ai/sdk",
+      "@google/genai",
+      "openai",
+      "@huggingface/transformers"
+    ],
+    "limit": "13.2 KB"
+  },
+  {
+    "name": "@walkloom/ai (targeting + Claude)",
+    "path": "packages/ai/dist/index.js",
+    "import": "{ SemanticTargeter, ClaudeProvider }",
+    "ignore": [
+      "@walkloom/core",
+      "@anthropic-ai/sdk",
+      "@google/genai",
+      "openai",
+      "@huggingface/transformers"
+    ],
+    "limit": "5.6 KB"
+  },
+  {
+    "name": "@walkloom/ai (adaptive runtime)",
+    "path": "packages/ai/dist/index.js",
+    "import": "{ attachAdaptive }",
+    "ignore": [
+      "@walkloom/core",
+      "@anthropic-ai/sdk",
+      "@google/genai",
+      "openai",
+      "@huggingface/transformers"
+    ],
+    "limit": "3.7 KB"
+  },
+  {
+    "name": "@walkloom/ai (content generator)",
+    "path": "packages/ai/dist/index.js",
+    "import": "{ ContentGenerator }",
+    "ignore": [
+      "@walkloom/core",
+      "@anthropic-ai/sdk",
+      "@google/genai",
+      "openai",
+      "@huggingface/transformers"
+    ],
+    "limit": "1.6 KB"
+  },
+  {
+    "name": "@walkloom/ai/offline",
+    "path": "packages/ai/dist/offline.js",
+    "import": "*",
+    "ignore": [
+      "@walkloom/core",
+      "@anthropic-ai/sdk",
+      "@google/genai",
+      "openai",
+      "@huggingface/transformers"
+    ],
+    "limit": "4.6 KB"
+  },
+  {
+    "name": "@walkloom/ai/localization",
+    "path": "packages/ai/dist/localization.js",
+    "import": "*",
+    "ignore": [
+      "@walkloom/core",
+      "@anthropic-ai/sdk",
+      "@google/genai",
+      "openai",
+      "@huggingface/transformers"
+    ],
+    "limit": "3.1 KB"
+  },
+  {
+    "name": "@walkloom/ai/rescue",
+    "path": "packages/ai/dist/rescue.js",
+    "import": "*",
+    "ignore": [
+      "@walkloom/core",
+      "@anthropic-ai/sdk",
+      "@google/genai",
+      "openai",
+      "@huggingface/transformers"
+    ],
+    "limit": "7.2 KB"
+  },
+  {
+    "name": "@walkloom/ai/assistant",
+    "path": "packages/ai/dist/assistant.js",
+    "import": "*",
+    "ignore": [
+      "@walkloom/core",
+      "@anthropic-ai/sdk",
+      "@google/genai",
+      "openai",
+      "@huggingface/transformers"
+    ],
+    "limit": "6 KB"
+  },
+  {
+    "name": "@walkloom/analytics",
+    "path": "packages/analytics/dist/index.js",
+    "import": "*",
+    "ignore": ["@walkloom/core"],
+    "limit": "6.4 KB"
+  },
+  {
+    "name": "@walkloom/analytics (reporter only)",
+    "path": "packages/analytics/dist/index.js",
+    "import": "{ AnalyticsReporter }",
+    "ignore": ["@walkloom/core"],
+    "limit": "2.3 KB"
+  },
+  {
+    "name": "@walkloom/analytics/insights",
+    "path": "packages/analytics/dist/insights.js",
+    "import": "*",
+    "ignore": ["@walkloom/core"],
+    "limit": "4 KB"
+  },
+  {
+    "name": "@walkloom/analytics/dashboard",
+    "path": "packages/analytics/dist/dashboard.js",
+    "import": "*",
+    "ignore": ["@walkloom/core"],
+    "limit": "8.7 KB"
+  },
+  {
+    "name": "@walkloom/ui (global IIFE, everything)",
+    "path": "packages/ui/dist/walkloom.global.js",
+    "limit": "58.8 KB"
+  },
+  {
+    "name": "@walkloom/devtools (builder IIFE, everything)",
+    "path": "packages/devtools/dist/builder.global.js",
+    "limit": "61.5 KB"
+  }
+]

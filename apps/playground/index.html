@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>WalkLoom Playground</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        font-family: system-ui, sans-serif;
+      }
+      body {
+        margin: 0;
+        background: Canvas;
+        color: CanvasText;
+      }
+      header {
+        position: sticky;
+        top: 0;
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        padding: 12px 16px;
+        border-bottom: 1px solid #8884;
+        background: Canvas;
+      }
+      main {
+        display: grid;
+        gap: 16px;
+        padding: 16px;
+        max-width: 960px;
+        margin: 0 auto;
+      }
+      .card {
+        padding: 16px;
+        border: 1px solid #8884;
+        border-radius: 10px;
+      }
+      .tall {
+        height: 120vh;
+      }
+      button,
+      select {
+        font: inherit;
+        padding: 6px 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <strong data-tour="logo">Acme</strong>
+      <button data-tour="new-project">New project</button>
+      <select id="theme" aria-label="Theme">
+        <option value="auto">auto</option>
+        <option value="default">default</option>
+        <option value="dark">dark</option>
+        <option value="glass">glass</option>
+        <option value="minimal">minimal</option>
+        <option value="playful">playful</option>
+        <option value="corporate">corporate</option>
+        <option value="neon">neon</option>
+      </select>
+      <button id="start">Start tour</button>
+      <span id="status" aria-live="polite"></span>
+    </header>
+    <main>
+      <section class="card" data-tour="dashboard">
+        <h2>Dashboard</h2>
+        <p>Your metrics live here.</p>
+      </section>
+      <section class="card">
+        <label>Search <input data-tour="search" placeholder="Type with arrow keys…" /></label>
+      </section>
+      <div class="tall"></div>
+      <section class="card" data-tour="far-away">
+        <h2>Below the fold</h2>
+        <p>The tour scrolls here.</p>
+      </section>
+      <div id="late-slot"></div>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

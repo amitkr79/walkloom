@@ -1,0 +1,166 @@
+{
+  "name": "@walkloom/core",
+  "version": "0.1.0",
+  "description": "Framework-agnostic product tour engine",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./multipage": {
+      "import": {
+        "types": "./dist/multipage.d.ts",
+        "default": "./dist/multipage.js"
+      },
+      "require": {
+        "types": "./dist/multipage.d.cts",
+        "default": "./dist/multipage.cjs"
+      }
+    },
+    "./triggers": {
+      "import": {
+        "types": "./dist/triggers.d.ts",
+        "default": "./dist/triggers.js"
+      },
+      "require": {
+        "types": "./dist/triggers.d.cts",
+        "default": "./dist/triggers.cjs"
+      }
+    },
+    "./i18n": {
+      "import": {
+        "types": "./dist/i18n.d.ts",
+        "default": "./dist/i18n.js"
+      },
+      "require": {
+        "types": "./dist/i18n.d.cts",
+        "default": "./dist/i18n.cjs"
+      }
+    },
+    "./ssr": {
+      "import": {
+        "types": "./dist/ssr.d.ts",
+        "default": "./dist/ssr.js"
+      },
+      "require": {
+        "types": "./dist/ssr.d.cts",
+        "default": "./dist/ssr.cjs"
+      }
+    },
+    "./a11y": {
+      "import": {
+        "types": "./dist/a11y.d.ts",
+        "default": "./dist/a11y.js"
+      },
+      "require": {
+        "types": "./dist/a11y.d.cts",
+        "default": "./dist/a11y.cjs"
+      }
+    },
+    "./package.json": "./package.json",
+    "./schema.json": "./schema/tour.schema.json",
+    "./content": {
+      "import": {
+        "types": "./dist/content.d.ts",
+        "default": "./dist/content.js"
+      },
+      "require": {
+        "types": "./dist/content.d.cts",
+        "default": "./dist/content.cjs"
+      }
+    },
+    "./privacy": {
+      "import": {
+        "types": "./dist/privacy.d.ts",
+        "default": "./dist/privacy.js"
+      },
+      "require": {
+        "types": "./dist/privacy.d.cts",
+        "default": "./dist/privacy.cjs"
+      }
+    },
+    "./lazy": {
+      "import": {
+        "types": "./dist/lazy.d.ts",
+        "default": "./dist/lazy.js"
+      },
+      "require": {
+        "types": "./dist/lazy.d.cts",
+        "default": "./dist/lazy.cjs"
+      }
+    },
+    "./lite": {
+      "import": {
+        "types": "./dist/lite.d.ts",
+        "default": "./dist/lite.js"
+      },
+      "require": {
+        "types": "./dist/lite.d.cts",
+        "default": "./dist/lite.cjs"
+      }
+    }
+  },
+  "files": [
+    "dist",
+    "schema",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "eslint src/",
+    "lint:fix": "eslint src/ --fix",
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "@floating-ui/dom": "^1.6.0"
+  },
+  "devDependencies": {
+    "@typescript-eslint/eslint-plugin": "^8.0.0",
+    "@typescript-eslint/parser": "^8.0.0",
+    "eslint": "^9.0.0",
+    "happy-dom": "^21.0.4",
+    "jsdom": "^31.0.1",
+    "tsup": "^8.3.0",
+    "typescript": "^5.7.0",
+    "vitest": "^4.1.12"
+  },
+  "keywords": [
+    "tour",
+    "product-tour",
+    "onboarding",
+    "walkthrough",
+    "tooltip",
+    "spotlight",
+    "guide",
+    "ai"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/amitkr79/walkloom",
+    "directory": "packages/core"
+  },
+  "homepage": "https://walkloom.dev",
+  "bugs": {
+    "url": "https://github.com/amitkr79/walkloom/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

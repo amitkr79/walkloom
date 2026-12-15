@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>WalkLoom test fixture</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: system-ui, sans-serif;
+        background: #fff;
+        color: #111;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+        gap: 2px;
+        padding: 8px;
+      }
+      .cell {
+        padding: 4px;
+        border: 1px solid #ddd;
+        font-size: 11px;
+      }
+    </style>
+  </head>
+  <body>
+    <header style="padding: 12px; display: flex; gap: 8px">
+      <button data-tour="alpha">Alpha</button>
+      <button data-tour="beta">Beta</button>
+      <button data-tour="gamma">Gamma</button>
+    </header>
+    <div id="inline-banner"></div>
+    <main class="grid" id="grid"></main>
+    <script type="module" src="/src/fixture.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,25 @@
+{
+  "$schema": "https://unpkg.com/@changesets/config@3.0.0/schema.json",
+  "changelog": "@changesets/cli/changelog",
+  "commit": false,
+  "fixed": [],
+  "linked": [
+    [
+      "@walkloom/core",
+      "@walkloom/ui",
+      "@walkloom/react",
+      "@walkloom/vue",
+      "@walkloom/svelte",
+      "@walkloom/angular",
+      "@walkloom/ai",
+      "@walkloom/analytics",
+      "@walkloom/devtools",
+      "@walkloom/cli",
+      "@walkloom/native"
+    ]
+  ],
+  "access": "public",
+  "baseBranch": "main",
+  "updateInternalDependencies": "patch",
+  "ignore": ["@walkloom/devtools-extension", "@walkloom/playground"]
+}

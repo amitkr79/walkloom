@@ -1,0 +1,501 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://walkloom.dev/schema/tour.schema.json",
+  "title": "WalkLoom tour",
+  "description": "Serializable WalkLoom tour configuration. Callbacks (onStart, onShow, …) are code-only and not part of this schema.",
+  "type": "object",
+  "required": ["steps"],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "version": {
+      "type": "string"
+    },
+    "headless": {
+      "type": "boolean"
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/step"
+      }
+    },
+    "behavior": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "scrollBehavior": {
+          "enum": ["smooth", "instant", "none"]
+        },
+        "scrollPadding": {
+          "type": "number",
+          "minimum": 0
+        },
+        "overlayClickBehavior": {
+          "enum": ["next", "close", "none"]
+        },
+        "keyboardNavigation": {
+          "type": "boolean"
+        },
+        "escapeToClose": {
+          "type": "boolean"
+        },
+        "closeOnOutsideClick": {
+          "type": "boolean"
+        },
+        "allowInteractionWithHighlighted": {
+          "type": "boolean"
+        },
+        "disablePageScroll": {
+          "type": "boolean"
+        },
+        "repositionOnScroll": {
+          "type": "boolean"
+        },
+        "repositionOnResize": {
+          "type": "boolean"
+        },
+        "observeTargetMutation": {
+          "type": "boolean"
+        },
+        "targetTimeout": {
+          "type": "number",
+          "minimum": 0
+        },
+        "targetRetryInterval": {
+          "type": "number",
+          "minimum": 10
+        },
+        "keyboardShortcuts": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Keys per action, e.g. { \"next\": [\"ArrowRight\", \"n\"] }. Modifiers: Ctrl, Alt, Shift, Meta. [] disables the action.",
+          "properties": {
+            "next": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "prev": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "close": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "persistence": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "storage": {
+          "enum": ["localStorage", "sessionStorage", "cookie"]
+        },
+        "key": {
+          "type": "string"
+        },
+        "resumeOnReturn": {
+          "type": "boolean"
+        },
+        "expiresAfter": {
+          "type": "string",
+          "pattern": "^\\d+(s|m|h|d)$"
+        }
+      }
+    },
+    "triggers": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "When the tour starts (used by TourManager). Function options (auto.custom) are code-only.",
+      "properties": {
+        "type": {
+          "enum": ["manual", "auto", "event", "schedule", "element"]
+        },
+        "auto": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "condition": {
+              "enum": ["first-visit", "page-load", "idle"]
+            },
+            "delay": {
+              "type": "number",
+              "minimum": 0
+            },
+            "maxShows": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "cooldown": {
+              "type": "string",
+              "pattern": "^\\d+(s|m|h|d)$"
+            }
+          }
+        },
+        "events": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "start": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "stop": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "route": {
+          "description": "Pathname pattern(s): * = anything, :param = one segment.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "element": {
+          "$ref": "#/$defs/target"
+        },
+        "priority": {
+          "type": "number"
+        }
+      }
+    },
+    "overlay": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "color": {
+          "type": "string"
+        },
+        "opacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "blur": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "animation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "stepTransition": {
+          "enum": ["fade", "slide", "scale", "flip", "none"]
+        },
+        "spotlightTransition": {
+          "enum": ["morph", "fade", "none"]
+        },
+        "duration": {
+          "type": "number",
+          "minimum": 0
+        },
+        "easing": {
+          "type": "string"
+        },
+        "respectReducedMotion": {
+          "type": "boolean"
+        }
+      }
+    },
+    "locale": {
+      "type": "object",
+      "properties": {
+        "language": {
+          "type": "string"
+        },
+        "rtl": {
+          "type": "boolean"
+        },
+        "strings": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "context": {
+      "type": "object"
+    },
+    "theme": {
+      "type": ["string", "object"]
+    }
+  },
+  "$defs": {
+    "placement": {
+      "enum": [
+        "top",
+        "top-start",
+        "top-end",
+        "bottom",
+        "bottom-start",
+        "bottom-end",
+        "left",
+        "left-start",
+        "left-end",
+        "right",
+        "right-start",
+        "right-end",
+        "auto"
+      ]
+    },
+    "target": {
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "description": "Value of the element's data-tour attribute."
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "tour": {
+              "type": "string"
+            },
+            "selector": {
+              "type": "string"
+            },
+            "role": {
+              "type": "string"
+            },
+            "text": {
+              "type": "string"
+            },
+            "testId": {
+              "type": "string"
+            },
+            "aiTarget": {
+              "type": "string"
+            },
+            "resolutionOrder": {
+              "type": "array",
+              "items": {
+                "enum": ["tour", "selector", "role", "text", "testId", "ai", "element"]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "step": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "target": {
+          "$ref": "#/$defs/target"
+        },
+        "title": {
+          "type": "string"
+        },
+        "content": {
+          "type": "string"
+        },
+        "type": {
+          "enum": ["tooltip", "modal", "slideout", "hotspot", "beacon", "banner"]
+        },
+        "chapter": {
+          "type": "string"
+        },
+        "estimatedSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "voice": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "script": { "type": "string" },
+            "url": { "type": "string" },
+            "lang": { "type": "string" },
+            "voice": { "type": "string" }
+          }
+        },
+        "skipIfCompleted": {
+          "type": "boolean"
+        },
+        "placement": {
+          "$ref": "#/$defs/placement"
+        },
+        "spotlight": {
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                },
+                "padding": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "borderRadius": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "animation": {
+                  "enum": ["pulse", "morph", "none"]
+                },
+                "shape": {
+                  "enum": ["rect", "circle", "ellipse", "blob", "handDrawnRect"]
+                },
+                "cutoutPath": {
+                  "type": "string"
+                }
+              }
+            }
+          ]
+        },
+        "media": {
+          "type": "object",
+          "required": ["type", "src"],
+          "properties": {
+            "type": {
+              "enum": ["image", "video", "lottie", "gif"]
+            },
+            "src": {
+              "type": "string"
+            },
+            "alt": {
+              "type": "string"
+            },
+            "autoplay": {
+              "type": "boolean"
+            },
+            "thumbnail": {
+              "type": "string"
+            },
+            "width": {
+              "type": "number"
+            },
+            "height": {
+              "type": "number"
+            }
+          }
+        },
+        "when": {
+          "type": "object",
+          "properties": {
+            "userRole": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "plan": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "canGoBack": {
+          "type": "boolean"
+        },
+        "canSkip": {
+          "type": "boolean"
+        },
+        "showProgress": {
+          "type": "boolean"
+        },
+        "nextLabel": {
+          "type": "string"
+        },
+        "prevLabel": {
+          "type": "string"
+        },
+        "skipLabel": {
+          "type": "string"
+        },
+        "delay": {
+          "type": "number",
+          "minimum": 0
+        },
+        "autoAdvance": {
+          "type": "boolean"
+        },
+        "autoAdvanceDelay": {
+          "type": "number",
+          "minimum": 0
+        },
+        "focus": {
+          "enum": ["popover", "target", "none"]
+        },
+        "scrollIntoView": {
+          "oneOf": [
+            { "type": "boolean", "const": false },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "behavior": { "enum": ["smooth", "instant", "none"] },
+                "block": { "enum": ["start", "center", "end", "nearest"] },
+                "inline": { "enum": ["start", "center", "end", "nearest"] },
+                "padding": { "type": "number", "minimum": 0 }
+              }
+            }
+          ]
+        },
+        "data": {
+          "type": "object"
+        }
+      },
+      "if": {
+        "not": {
+          "properties": {
+            "type": {
+              "enum": ["modal", "banner", "slideout"]
+            }
+          },
+          "required": ["type"]
+        }
+      },
+      "then": {
+        "required": ["target"]
+      }
+    }
+  }
+}

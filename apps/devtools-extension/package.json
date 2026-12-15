@@ -1,0 +1,20 @@
+{
+  "name": "@walkloom/devtools-extension",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "description": "WalkLoom DevTools for Chrome (Manifest V3)",
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src/"
+  },
+  "dependencies": {
+    "@walkloom/devtools": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.0.287",
+    "tsup": "^8.3.0",
+    "typescript": "^5.7.0"
+  }
+}

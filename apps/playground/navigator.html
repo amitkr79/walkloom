@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Metro City Portal — Guided AI Navigator Demo</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: system-ui, -apple-system, sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f8fafc;
+        color: #0f172a;
+        line-height: 1.5;
+      }
+      header {
+        background: #0f172a;
+        color: #ffffff;
+        padding: 16px 24px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      header a {
+        color: #e2e8f0;
+        text-decoration: none;
+        font-weight: 600;
+        padding: 6px 10px;
+        border-radius: 6px;
+      }
+      header a[aria-current='page'] {
+        background: #1d4ed8;
+        color: #ffffff;
+      }
+      main {
+        max-width: 820px;
+        margin: 24px auto;
+        padding: 0 20px 96px;
+      }
+      .card {
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 12px;
+        padding: 20px;
+        margin-bottom: 16px;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 40px;
+        padding: 0 16px;
+        border-radius: 8px;
+        border: 1px solid #1d4ed8;
+        background: #1d4ed8;
+        color: #ffffff;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .btn--secondary {
+        background: #ffffff;
+        color: #0f172a;
+        border-color: #64748b;
+      }
+      label {
+        display: block;
+        font-weight: 600;
+        margin-bottom: 6px;
+      }
+      input[type='text'] {
+        width: 100%;
+        min-height: 40px;
+        padding: 8px 12px;
+        border: 1px solid #64748b;
+        border-radius: 8px;
+        font: inherit;
+        color: #0f172a;
+        background: #ffffff;
+      }
+      details {
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        padding: 12px 14px;
+        margin: 12px 0;
+        background: #f8fafc;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 600;
+      }
+      .status-banner {
+        margin-top: 12px;
+        padding: 12px;
+        border-radius: 8px;
+        background: #ecfdf5;
+        border: 1px solid #047857;
+        color: #065f46;
+        font-weight: 600;
+      }
+      .hidden {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <strong>Metro City Citizen Portal</strong>
+      </div>
+      <nav aria-label="Portal sections">
+        <a href="#home" data-route-link="#home">Services Home</a>
+        <a href="#requirements" data-route-link="#requirements">Requirements</a>
+        <a href="#application" data-route-link="#application">Application</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="card" data-tour-private="true" aria-label="Account Privacy Vault">
+        <h2>Signed-in Citizen Profile (Private)</h2>
+        <p>SSN: 123-45-6789 · Email: jane.citizen@city.gov · Account: 9876543210</p>
+      </section>
+
+      <section id="view-home" class="card" aria-labelledby="home-title">
+        <h1 id="home-title">Online Municipal Services</h1>
+        <p>Select a service or open Guide Me (? / Cmd+K) to ask what you want to do.</p>
+        <button id="nav-requirements" class="btn" type="button">
+          Renew Driving License
+        </button>
+        <button id="parking-permit-btn" class="btn btn--secondary" type="button">
+          Residential Parking Permit
+        </button>
+      </section>
+
+      <section id="view-requirements" class="card hidden" aria-labelledby="req-title">
+        <h1 id="req-title">Driver License Renewal Requirements</h1>
+        <h2>Required Documents</h2>
+        <ul>
+          <li>Expiring driver license card</li>
+          <li>Proof of residence (recent utility bill or lease)</li>
+        </ul>
+        <h2>Renewal Fees</h2>
+        <p>Standard online 4-year renewal fee is $45.</p>
+        <button id="start-renewal" class="btn" type="button">Continue to Application</button>
+      </section>
+
+      <section id="view-application" class="card hidden" aria-labelledby="app-title">
+        <h1 id="app-title">Online Renewal Application</h1>
+        <details id="address-accordion">
+          <summary id="address-toggle">Update Mailing Address (Optional)</summary>
+          <div style="margin-top: 12px">
+            <label for="address-input">Street Address</label>
+            <input id="address-input" type="text" placeholder="Enter current street address" />
+          </div>
+        </details>
+        <div style="margin-top: 14px">
+          <button id="submit-renewal" class="btn" type="button">Submit Renewal Application</button>
+        </div>
+        <div id="submit-status" class="status-banner hidden" role="status">
+          Application submitted cleanly!
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="/src/navigator.ts"></script>
+  </body>
+</html>

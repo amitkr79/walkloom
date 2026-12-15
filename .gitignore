@@ -1,0 +1,38 @@
+# Dependencies
+node_modules/
+
+# Build & bundle outputs
+dist/
+*.tsbuildinfo
+*.tgz
+
+# Caches & tooling
+.turbo/
+.cache/
+coverage/
+*.log
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Test & E2E artifacts
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# Generated at build/test time from packages/*/dist/**/*.d.ts
+apps/docs/src/generated/
+
+# Local-only reference folders (kept locally, not pushed to GitHub)
+docs/
+demos/
+apps/docs/

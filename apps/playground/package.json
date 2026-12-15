@@ -1,0 +1,27 @@
+{
+  "name": "@walkloom/playground",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test:e2e": "playwright test",
+    "test:e2e:visual": "playwright test --project=visual",
+    "test:e2e:visual:update": "playwright test --project=visual --update-snapshots"
+  },
+  "dependencies": {
+    "@walkloom/ai": "workspace:*",
+    "@walkloom/core": "workspace:*",
+    "@walkloom/ui": "workspace:*",
+    "@walkloom/devtools": "workspace:*"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.10.0",
+    "@playwright/test": "^1.49.0",
+    "@walkloom/cli": "workspace:*",
+    "@types/chrome": "^0.0.287",
+    "typescript": "^5.7.0",
+    "vite": "^6.0.0"
+  }
+}

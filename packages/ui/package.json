@@ -1,0 +1,138 @@
+{
+  "name": "@walkloom/ui",
+  "version": "0.1.0",
+  "description": "Default UI components for WalkLoom product tours",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./packs": {
+      "import": {
+        "types": "./dist/packs.d.ts",
+        "default": "./dist/packs.js"
+      },
+      "require": {
+        "types": "./dist/packs.d.cts",
+        "default": "./dist/packs.cjs"
+      }
+    },
+    "./motion": {
+      "import": {
+        "types": "./dist/motion.d.ts",
+        "default": "./dist/motion.js"
+      },
+      "require": {
+        "types": "./dist/motion.d.cts",
+        "default": "./dist/motion.cjs"
+      }
+    },
+    "./shapes": {
+      "import": {
+        "types": "./dist/shapes.d.ts",
+        "default": "./dist/shapes.js"
+      },
+      "require": {
+        "types": "./dist/shapes.d.cts",
+        "default": "./dist/shapes.cjs"
+      }
+    },
+    "./cursor": {
+      "import": {
+        "types": "./dist/cursor.d.ts",
+        "default": "./dist/cursor.js"
+      },
+      "require": {
+        "types": "./dist/cursor.d.cts",
+        "default": "./dist/cursor.cjs"
+      }
+    },
+    "./miniplayer": {
+      "import": {
+        "types": "./dist/miniplayer.d.ts",
+        "default": "./dist/miniplayer.js"
+      },
+      "require": {
+        "types": "./dist/miniplayer.d.cts",
+        "default": "./dist/miniplayer.cjs"
+      }
+    },
+    "./voice": {
+      "import": {
+        "types": "./dist/voice.d.ts",
+        "default": "./dist/voice.js"
+      },
+      "require": {
+        "types": "./dist/voice.d.cts",
+        "default": "./dist/voice.cjs"
+      }
+    },
+    "./assistant": {
+      "import": {
+        "types": "./dist/assistant.d.ts",
+        "default": "./dist/assistant.js"
+      },
+      "require": {
+        "types": "./dist/assistant.d.cts",
+        "default": "./dist/assistant.cjs"
+      }
+    },
+    "./global": "./dist/walkloom.global.js",
+    "./cdn": "./dist/cdn/index.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && tsup && node ../../scripts/sri.mjs dist walkloom.global.js cdn",
+    "dev": "tsup --watch",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "eslint src/",
+    "lint:fix": "eslint src/ --fix",
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "@walkloom/core": "workspace:*"
+  },
+  "devDependencies": {
+    "tsup": "^8.3.0",
+    "vitest": "^4.1.12",
+    "typescript": "^5.7.0"
+  },
+  "keywords": [
+    "tour",
+    "product-tour",
+    "ui",
+    "components",
+    "tooltip",
+    "spotlight",
+    "onboarding"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/amitkr79/walkloom",
+    "directory": "packages/ui"
+  },
+  "homepage": "https://walkloom.dev",
+  "unpkg": "./dist/walkloom.global.js",
+  "jsdelivr": "./dist/walkloom.global.js",
+  "publishConfig": {
+    "access": "public"
+  }
+}

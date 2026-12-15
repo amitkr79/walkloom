@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "WalkLoom DevTools",
+  "version": "0.0.1",
+  "description": "Inspect, debug and profile WalkLoom product tours: live state, breakpoints, events, target highlighting, theme editing and code export.",
+  "minimum_chrome_version": "111",
+  "devtools_page": "devtools.html",
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*", "file://*/*"],
+      "js": ["hook.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": ["http://*/*", "https://*/*", "file://*/*"],
+      "js": ["content.js"],
+      "run_at": "document_start"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["agent.js", "builder.global.js"],
+      "matches": ["http://*/*", "https://*/*", "file://*/*"]
+    }
+  ]
+}

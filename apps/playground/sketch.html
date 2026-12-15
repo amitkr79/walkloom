@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>WalkLoom — Sketch Pack Playground</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        font-family: system-ui, sans-serif;
+        color-scheme: light;
+      }
+      body {
+        margin: 0;
+        background: #faf9f6;
+        color: #1c1917;
+      }
+      header {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        padding: 16px 24px;
+        border-bottom: 2px dashed #d6d3d1;
+        font-family: 'Caveat', 'Segoe Print', cursive;
+      }
+      header strong {
+        font-size: 22px;
+      }
+      main {
+        display: grid;
+        gap: 20px;
+        padding: 24px;
+        max-width: 900px;
+        margin: 0 auto;
+      }
+      .card {
+        padding: 20px;
+        border: 2px solid #d6d3d1;
+        border-radius: 4px;
+        background: #fff;
+      }
+      .card h2 {
+        font-family: 'Caveat', 'Segoe Print', cursive;
+        font-size: 20px;
+        margin: 0 0 8px;
+      }
+      .card p {
+        color: #78716c;
+        line-height: 1.6;
+        margin: 0;
+      }
+      .tall {
+        height: 80vh;
+      }
+      button {
+        font: inherit;
+        font-family: 'Caveat', 'Segoe Print', cursive;
+        padding: 8px 16px;
+        border: 2px solid #1c1917;
+        border-radius: 4px;
+        background: #1c1917;
+        color: #faf9f6;
+        cursor: pointer;
+        font-size: 15px;
+      }
+      button:hover {
+        background: #292524;
+      }
+      .btn-ghost {
+        background: transparent;
+        color: #78716c;
+        border-color: #d6d3d1;
+      }
+      #status {
+        font-family: 'Caveat', cursive;
+        color: #78716c;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <strong data-tour="logo">Sketchbook</strong>
+      <button data-tour="new-note">New note</button>
+      <button class="btn-ghost" id="start">Start tour</button>
+      <span id="status" aria-live="polite"></span>
+    </header>
+    <main>
+      <section class="card" data-tour="canvas">
+        <h2>Canvas</h2>
+        <p>Your drawings and notes live here. The hand-drawn shapes track
+           the tooltip as it moves between targets.</p>
+      </section>
+      <section class="card" data-tour="tools">
+        <h2>Tools</h2>
+        <p>Pick a pen, highlighter, or eraser. The wobbly outlines give
+           each tooltip a sketched-on-paper feel.</p>
+      </section>
+      <div class="tall"></div>
+      <section class="card" data-tour="gallery">
+        <h2>Gallery</h2>
+        <p>Below the fold — the tour scrolls here with hand-drawn spotlight cutouts.</p>
+      </section>
+    </main>
+    <script type="module" src="/src/sketch.ts"></script>
+  </body>
+</html>

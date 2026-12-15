@@ -1,0 +1,61 @@
+# Tour health check — fail the build when a redesign breaks onboarding.
+#
+# The problem this solves: tours break silently. Someone renames a class or
+# drops a `data-tour` attribute, the target stops resolving, and the tour just
+# stops appearing. No error, no alert — usually nobody notices until a
+# customer mentions it weeks later.
+#
+# Copy this into .github/workflows/ and point `--url` at a preview deployment
+# or a locally started build.
+
+name: Tour health check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  tours:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+      - run: npm run build
+
+      # Playwright is an optional peer of @tourforge/cli: only the check
+      # command needs it, so it is installed here rather than shipped.
+      - run: npx playwright install --with-deps chromium
+
+      # Serve the built app in the background and wait for it to answer.
+      - name: Start the app
+        run: |
+          npm run preview -- --port 4173 &
+          npx wait-on http://localhost:4173 --timeout 60000
+
+      - name: Check every tour target still resolves
+        run: >
+          npx tourforge check
+          --url http://localhost:4173
+          tours/*.json
+          --timeout 5000
+
+      # Keep the machine-readable report even when the step above fails, so
+      # the PR can show exactly which step broke.
+      - name: Upload report
+        if: always()
+        run: >
+          npx tourforge check
+          --url http://localhost:4173
+          tours/*.json
+          --json > tour-report.json || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tour-health-report
+          path: tour-report.json
