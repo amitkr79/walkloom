@@ -8,7 +8,7 @@ import {
 } from '@walkloom/core';
 import { WalkLoomUI } from '@walkloom/ui';
 import { CODEGEN_TARGETS, generateTourCode, type CodegenTarget } from '../codegen';
-import { h } from '../dom';
+import { h, styleEl } from '../dom';
 import {
   configFromDoc,
   createStore,
@@ -32,11 +32,37 @@ export { encodeShare, decodeShare, shareUrl, readShareFromHash } from './share';
 export { pickElement, targetFor } from './picker';
 export * from './model';
 
+/** Builder actions a host can allow or deny through `authorize`. */
+export type BuilderAction = 'open' | 'save' | 'share' | 'import';
+
+/** The signed-in editor, as the host's own login knows them. */
+export interface BuilderUser {
+  id: string;
+  name?: string;
+}
+
 export interface BuilderOptions {
   /** Tour to edit. Default: a shared link in the URL, then the autosaved draft, then empty. */
   config?: WalkLoomConfig;
-  /** Called by the Save button (e.g. `walkloom build` writes the file). */
-  onSave?: (config: WalkLoomConfig) => void | Promise<void>;
+  /**
+   * Called by the Save button (e.g. `walkloom build` writes the file). Gets the
+   * signed-in `user`, so the host's API can attribute and authorize the write.
+   */
+  onSave?: (config: WalkLoomConfig, context: { user?: BuilderUser }) => void | Promise<void>;
+  /** The signed-in editor. Shown in the header and passed to `onSave` and `authorize`. */
+  user?: BuilderUser;
+  /**
+   * Gate for each action, checked when it happens; return false to deny.
+   * `open` is checked before anything mounts (a denial rejects `openBuilder`);
+   * `import` also covers drafts opened from a share link. This is a UX gate:
+   * enforce the same rule on the server that receives `onSave`.
+   */
+  authorize?: (
+    action: BuilderAction,
+    context: { user?: BuilderUser },
+  ) => boolean | Promise<boolean>;
+  /** CSP nonce for the builder's style elements (default: `setGlobalNonce`). */
+  nonce?: string;
   /** localStorage key for crash-safe autosave; `false` disables it. */
   storageKey?: string | false;
   /**
@@ -119,6 +145,9 @@ const list = (v: string) =>
  * actually changed — typing in a field rebuilds nothing else.
  */
 export async function openBuilder(options: BuilderOptions = {}): Promise<BuilderHandle> {
+  const allowed = async (action: BuilderAction): Promise<boolean> =>
+    !options.authorize || (await options.authorize(action, { user: options.user })) !== false;
+  if (!(await allowed('open'))) throw new Error('Not allowed to open the WalkLoom builder.');
   const key =
     options.storageKey === false
       ? null
@@ -132,7 +161,7 @@ export async function openBuilder(options: BuilderOptions = {}): Promise<Builder
       return null;
     }
   };
-  const shared = await readShareFromHash().catch(() => null);
+  const shared = (await allowed('import')) ? await readShareFromHash().catch(() => null) : null;
   const initial = shared ?? options.config ?? loadDraft() ?? { id: 'new-tour', steps: [] };
   const store = createStore(docFromConfig(initial));
 
@@ -149,8 +178,8 @@ export async function openBuilder(options: BuilderOptions = {}): Promise<Builder
   const stageHost = h('div', { 'data-walkloom-builder': 'stage' });
   const app = appHost.attachShadow({ mode: 'open' });
   const stageRoot = stageHost.attachShadow({ mode: 'open' });
-  app.append(h('style', {}, BUILDER_CSS));
-  stageRoot.append(h('style', {}, BUILDER_CSS));
+  app.append(styleEl(BUILDER_CSS, options.nonce));
+  stageRoot.append(styleEl(BUILDER_CSS, options.nonce));
   document.documentElement.append(stageHost, appHost);
 
   const foot = h('div', { class: 'foot', role: 'status', 'aria-live': 'polite' });
@@ -199,7 +228,22 @@ export async function openBuilder(options: BuilderOptions = {}): Promise<Builder
   const sidebar = h(
     'aside',
     { class: 'sb', 'aria-label': 'WalkLoom builder' },
-    h('div', { class: 'head' }, tourId, undoBtn, redoBtn, previewBtn, closeBtn),
+    h(
+      'div',
+      { class: 'head' },
+      tourId,
+      options.user
+        ? h(
+            'span',
+            { class: 'who', title: `Signed in as ${options.user.id}` },
+            options.user.name ?? options.user.id,
+          )
+        : null,
+      undoBtn,
+      redoBtn,
+      previewBtn,
+      closeBtn,
+    ),
     h('div', { class: 'tabs', role: 'tablist' }, ...tabBtns),
     body,
     foot,
@@ -713,7 +757,7 @@ export async function openBuilder(options: BuilderOptions = {}): Promise<Builder
   async function addStep(): Promise<void> {
     say('Click the element this step should point at (Esc: no target).');
     sidebar.classList.add('hidden');
-    const pick = await pickElement({ ignore: isOwn });
+    const pick = await pickElement({ ignore: isOwn, nonce: options.nonce });
     sidebar.classList.remove('hidden');
     const at = selected
       ? store.doc.steps.findIndex((s) => s.id === selected) + 1
@@ -741,7 +785,7 @@ export async function openBuilder(options: BuilderOptions = {}): Promise<Builder
 
   async function repick(id: string): Promise<void> {
     sidebar.classList.add('hidden');
-    const pick = await pickElement({ ignore: isOwn });
+    const pick = await pickElement({ ignore: isOwn, nonce: options.nonce });
     sidebar.classList.remove('hidden');
     if (!pick) return;
     store.apply((d) => updateStep(d, id, { target: pick.target }));
@@ -899,7 +943,7 @@ export async function openBuilder(options: BuilderOptions = {}): Promise<Builder
       'aria-label': 'Import JSON file',
       onchange: async () => {
         const file = fileInput.files?.[0];
-        if (file) importConfig(await file.text());
+        if (file) void importConfig(await file.text());
       },
     });
     refresh();
@@ -939,7 +983,7 @@ export async function openBuilder(options: BuilderOptions = {}): Promise<Builder
       h(
         'div',
         { class: 'actions' },
-        h('button', { onclick: () => importConfig(importBox.value) }, 'Import pasted JSON'),
+        h('button', { onclick: () => void importConfig(importBox.value) }, 'Import pasted JSON'),
         fileInput,
       ),
     );
@@ -954,7 +998,8 @@ export async function openBuilder(options: BuilderOptions = {}): Promise<Builder
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  function importConfig(text: string): void {
+  async function importConfig(text: string): Promise<void> {
+    if (!(await allowed('import'))) return say('You are not allowed to import tours.');
     try {
       const config = JSON.parse(text) as WalkLoomConfig;
       if (!config || !Array.isArray(config.steps)) throw new Error('missing "steps" array');
@@ -969,6 +1014,7 @@ export async function openBuilder(options: BuilderOptions = {}): Promise<Builder
   }
 
   async function share(): Promise<void> {
+    if (!(await allowed('share'))) return say('You are not allowed to share this tour.');
     try {
       const url = await shareUrl(configFromDoc(store.doc));
       await navigator.clipboard?.writeText(url);
@@ -979,8 +1025,9 @@ export async function openBuilder(options: BuilderOptions = {}): Promise<Builder
   }
 
   async function save(): Promise<void> {
+    if (!(await allowed('save'))) return say('You are not allowed to save this tour.');
     try {
-      await options.onSave?.(configFromDoc(store.doc));
+      await options.onSave?.(configFromDoc(store.doc), { user: options.user });
       say('Saved.');
     } catch (e) {
       say(`Save failed: ${(e as Error).message}`);

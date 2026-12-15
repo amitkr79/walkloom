@@ -34,6 +34,14 @@ export interface TourStore extends Readable<TourState> {
 export interface TourStoreOptions {
   /** Default UI options, or `false` for headless. */
   ui?: WalkLoomUIConfig | false;
+  /**
+   * `manual` (default): call `start()` yourself. `page-load`: start on mount.
+   * `first-visit`: start on mount unless a previous visit completed or
+   * dismissed it (enables persistence unless you configure it).
+   */
+  trigger?: 'manual' | 'first-visit' | 'page-load';
+  /** Delay before an automatic start, in ms (default 0). */
+  autoStartDelay?: number;
 }
 
 /**
@@ -41,7 +49,11 @@ export interface TourStoreOptions {
  * is only initialized in the browser, on the first `start()`.
  */
 export function createTourStore(config: WalkLoomConfig, options: TourStoreOptions = {}): TourStore {
-  const engine = new WalkLoomEngine(config);
+  const trigger = options.trigger ?? 'manual';
+  const engine = new WalkLoomEngine({
+    ...config,
+    persistence: config.persistence ?? (trigger === 'first-visit' ? { enabled: true } : undefined),
+  });
   const uiConfig = options.ui ?? {};
   let ui: WalkLoomUI | null = null;
   let uiReady: Promise<void> | null = null;
@@ -56,15 +68,32 @@ export function createTourStore(config: WalkLoomConfig, options: TourStoreOption
     return uiReady;
   };
 
+  let destroyed = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const start = async (fromStep?: number) => {
+    await ensureUI();
+    await engine.start(fromStep);
+  };
+
+  // Automatic starts run in the browser only, after the component has mounted
+  // (a task after the synchronous init), so targets are in the DOM.
+  if (trigger !== 'manual' && typeof document !== 'undefined') {
+    timer = setTimeout(async () => {
+      if (trigger === 'first-visit') {
+        const saved = await engine.getSavedProgress();
+        // Finished or dismissed tours stay closed; interrupted ones start again.
+        if (saved?.completed || saved?.dismissed) return;
+      }
+      if (!destroyed) await start();
+    }, options.autoStartDelay ?? 0);
+  }
+
   return {
     subscribe(run) {
       run(engine.getState());
       return engine.subscribe(run);
     },
-    start: async (fromStep) => {
-      await ensureUI();
-      await engine.start(fromStep);
-    },
+    start,
     next: () => engine.next(),
     prev: () => engine.prev(),
     goTo: (index) => engine.goTo(index),
@@ -73,6 +102,8 @@ export function createTourStore(config: WalkLoomConfig, options: TourStoreOption
     pause: () => engine.pause(),
     resume: () => engine.resume(),
     destroy: () => {
+      destroyed = true;
+      clearTimeout(timer);
       ui?.destroy();
       engine.destroy();
     },

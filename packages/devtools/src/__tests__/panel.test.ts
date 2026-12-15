@@ -41,6 +41,15 @@ function setup() {
 }
 
 describe('DevTools panel (in-page inspector)', () => {
+  it('puts the CSP nonce on the panel style element', () => {
+    document.body.innerHTML = '';
+    inspector = openInspector({ nonce: 'abc123' });
+    const style = document
+      .querySelector('[data-walkloom-devtools="inspector"] .tfd-host')!
+      .shadowRoot!.querySelector('style')!;
+    expect(style.nonce).toBe('abc123');
+  });
+
   it('lists the tour and shows its live state', async () => {
     const { $, $$, engine } = setup();
     await vi.waitFor(() => expect($('.status')!.textContent).toBe('1 tour'));

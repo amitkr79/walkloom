@@ -103,9 +103,11 @@ export class AIBudgetExceededError extends Error {
     readonly limitUsd: number,
     readonly calls: number,
     readonly maxCalls?: number,
+    /** Which budget ran out, e.g. `tenant:acme`, for per-scope limits. */
+    readonly scope?: string,
   ) {
     super(
-      `[WalkLoom AI] Budget exceeded (spent $${spentUsd.toFixed(4)} / limit $${limitUsd.toFixed(4)}, calls ${calls}${maxCalls !== undefined ? `/${maxCalls}` : ''}).`,
+      `[WalkLoom AI] Budget exceeded${scope ? ` for ${scope}` : ''} (spent $${spentUsd.toFixed(4)} / limit $${limitUsd.toFixed(4)}, calls ${calls}${maxCalls !== undefined ? `/${maxCalls}` : ''}).`,
     );
     this.name = 'AIBudgetExceededError';
   }

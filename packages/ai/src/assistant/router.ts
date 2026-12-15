@@ -1,11 +1,14 @@
 import { VectorIndex } from '../offline';
 import { filterGroundedPrerequisites, sanitizeDOMContext, scrubPII } from './privacy';
+import { PROXY_STREAM_TYPE, readProxyStream } from './stream';
 import type {
   EmbedQueryFn,
   IntentsManifest,
   NavigatorMatchResult,
   NavigatorSuggestion,
+  ProxyEscalationResponse,
   ProxyEscalator,
+  ProxyStreamOptions,
   SiteAnchor,
   SiteIndex,
   SiteKnowledgeSnippet,
@@ -165,10 +168,16 @@ export class IntentRouter {
     }));
   }
 
+  /**
+   * Matches a question to a verified guide. `stream.onText` receives Tier 2
+   * answer text as it arrives when the proxy streams (see `encodeProxyStream`);
+   * `stream.signal` aborts the escalation.
+   */
   async match(
     rawQuery: string,
     currentRoute = typeof location !== 'undefined' ? location.pathname : '/',
     root?: HTMLElement,
+    stream: ProxyStreamOptions = {},
   ): Promise<NavigatorMatchResult> {
     const query = scrubPII(rawQuery).trim();
     const suggestions = this.getSuggestions();
@@ -234,13 +243,16 @@ export class IntentRouter {
           this.maxTopSnippets,
         );
         const domContext = sanitizeDOMContext({ root });
-        const resp = await proxy({
-          query,
-          currentRoute,
-          domContext,
-          retrievedSnippets: snippets,
-          retrievedAnchors: anchors,
-        });
+        const resp = await proxy(
+          {
+            query,
+            currentRoute,
+            domContext,
+            retrievedSnippets: snippets,
+            retrievedAnchors: anchors,
+          },
+          stream,
+        );
 
         if (resp.matched && resp.confidence >= this.minConfidence && resp.steps?.length) {
           const { prerequisites, citations } = filterGroundedPrerequisites(
@@ -351,14 +363,22 @@ export class IntentRouter {
       return null;
     }
     const base = this.options.proxyBaseUrl.replace(/\/$/, '');
-    return async (req) => {
+    return async (req, stream = {}) => {
       const res = await fetch(`${base}/ask`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: `${PROXY_STREAM_TYPE}, application/json`,
+        },
         body: JSON.stringify(req),
+        signal: stream.signal,
       });
       if (!res.ok) throw new Error(`[WalkLoom] Assistant proxy returned ${res.status}`);
-      return (await res.json()) as ReturnType<ProxyEscalator> extends Promise<infer R> ? R : never;
+      // Streaming is the server's choice: a plain JSON reply works the same.
+      if (res.body && res.headers.get('content-type')?.includes(PROXY_STREAM_TYPE)) {
+        return readProxyStream(res.body, stream.onText);
+      }
+      return (await res.json()) as ProxyEscalationResponse;
     };
   }
 }

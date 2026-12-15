@@ -1,5 +1,6 @@
 export { IntentRouter, retrieveSiteContext } from './router';
 export { NavigatorRuntime, createNavigator } from './navigator';
+export { PROXY_STREAM_TYPE, encodeProxyStream, readProxyStream } from './stream';
 export {
   filterGroundedPrerequisites,
   isPrivateElement,
@@ -26,6 +27,8 @@ export type {
   ProxyEscalationRequest,
   ProxyEscalationResponse,
   ProxyEscalator,
+  ProxyStreamEvent,
+  ProxyStreamOptions,
   SerializedIntentVector,
   SiteAnchor,
   SiteIndex,

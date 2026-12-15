@@ -63,6 +63,12 @@ export interface AIProviderConfig {
   model?: string;
   maxTokens?: number;
   baseUrl?: string;
+  /**
+   * USD per million tokens. Needed for cost tracking and `maxCostUsd` caps on
+   * models the built-in table does not know (e.g. Llama or Mistral behind an
+   * OpenAI-compatible `baseUrl`); without it their calls are recorded at $0.
+   */
+  pricing?: { input: number; output: number };
 }
 
 export interface AIUsage {

@@ -1,3 +1,5 @@
+import { getGlobalNonce } from '@walkloom/core';
+
 /** Tiny element builder: `h('button', { class: 'x', onclick }, 'Label')`. */
 export function h<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -15,4 +17,16 @@ export function h<K extends keyof HTMLElementTagNameMap>(
   }
   for (const c of children) if (c !== null && c !== undefined && c !== false) el.append(c);
   return el;
+}
+
+/**
+ * A `<style>` element carrying the CSP nonce (explicit, else `setGlobalNonce`),
+ * so DevTools works under `style-src 'nonce-…'` without `'unsafe-inline'`.
+ */
+export function styleEl(css: string, nonce?: string): HTMLStyleElement {
+  const style = document.createElement('style');
+  const value = nonce ?? getGlobalNonce();
+  if (value) style.nonce = value;
+  style.textContent = css;
+  return style;
 }

@@ -1,7 +1,7 @@
 {
   "name": "@walkloom/ai",
   "version": "0.1.0",
-  "description": "AI intelligence layer for WalkLoom â€” semantic targeting, content generation, adaptive tours",
+  "description": "AI intelligence layer for WalkLoom — semantic targeting, content generation, adaptive tours",
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
