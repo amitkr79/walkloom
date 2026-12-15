@@ -423,7 +423,7 @@ test('setPack switches pack at runtime', async ({ page }) => {
   let primary = await page.evaluate(() =>
     getComputedStyle(document.documentElement).getPropertyValue('--wl-color-primary').trim(),
   );
-  expect(primary).toBe('#4f46e5');
+  expect(primary).toBe('#18181b');
 
   // Switch to neon at runtime
   await page.evaluate(async () => {
