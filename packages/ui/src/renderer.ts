@@ -144,6 +144,8 @@ export class WalkLoomUI {
   private readonly config: WalkLoomUIConfig;
   private readonly container: HTMLElement;
   private readonly labels: WalkLoomUILabels;
+  /** `config.isRtl`, falling back to the engine's `locale.rtl`. */
+  private readonly isRtl: boolean | undefined;
 
   private tooltip: TooltipRenderer | null = null;
   private modal: ModalRenderer | null = null;
@@ -184,8 +186,17 @@ export class WalkLoomUI {
     this.config = config;
     this.container = config.container ?? document.body;
     const rawStepOf = config.labels?.stepOf;
+    // Precedence: explicit UI labels > engine `locale.strings` > defaults.
+    const locale = engine.getConfig().locale;
+    const localeLabels = Object.fromEntries(
+      (['next', 'prev', 'skip', 'finish', 'close'] as const)
+        .map((k) => [k, locale?.strings?.[k]] as const)
+        .filter(([, v]) => v !== undefined),
+    );
+    this.isRtl = config.isRtl ?? locale?.rtl;
     this.labels = {
       ...DEFAULT_LABELS,
+      ...localeLabels,
       ...config.labels,
       stepOf:
         rawStepOf !== undefined
@@ -841,7 +852,7 @@ export class WalkLoomUI {
       compact: c.type === 'hotspot',
       isFirst,
       isLast,
-      isRtl: this.config.isRtl,
+      isRtl: this.isRtl,
       allowHTML: this.config.allowHTML,
       sanitize: this.config.sanitize,
       motion: this.resolveStepMotion(step),
@@ -906,7 +917,7 @@ export class WalkLoomUI {
           ? { onSubmit: (values: ModalFormValues) => this.config.onFormSubmit!(values, step) }
           : {}),
         focusTarget: c.focus,
-        isRtl: this.config.isRtl,
+        isRtl: this.isRtl,
         allowHTML: this.config.allowHTML,
         sanitize: this.config.sanitize,
         motion: this.resolveStepMotion(step),
@@ -979,7 +990,7 @@ export class WalkLoomUI {
         : {}),
       focusTarget: c.focus,
       targetElement: step.element,
-      isRtl: this.config.isRtl,
+      isRtl: this.isRtl,
       allowHTML: this.config.allowHTML,
       sanitize: this.config.sanitize,
       motion: this.resolveStepMotion(step),

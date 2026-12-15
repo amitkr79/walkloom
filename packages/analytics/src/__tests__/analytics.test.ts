@@ -25,6 +25,7 @@ describe('AnalyticsReporter', () => {
     document.body.innerHTML = '<div data-tour="a"></div>';
     const batches: AnalyticsPayload[] = [];
     const reporter = new AnalyticsReporter({
+      consent: true,
       exporters: [(p) => void batches.push(p)],
       flushInterval: 0,
       batchSize: 100,
@@ -56,6 +57,7 @@ describe('AnalyticsReporter', () => {
     let fail = true;
     const delivered: string[][] = [];
     const reporter = new AnalyticsReporter({
+      consent: true,
       flushInterval: 0,
       batchSize: 100,
       exporters: [
@@ -79,6 +81,7 @@ describe('AnalyticsReporter', () => {
 
   it('bounds the queue during an outage', async () => {
     const reporter = new AnalyticsReporter({
+      consent: true,
       flushInterval: 0,
       batchSize: 1e9,
       maxQueueSize: 5,
@@ -109,7 +112,11 @@ describe('AnalyticsReporter', () => {
   it('holds events while offline', async () => {
     vi.stubGlobal('navigator', { onLine: false });
     const exporter = vi.fn();
-    const reporter = new AnalyticsReporter({ flushInterval: 0, exporters: [exporter] });
+    const reporter = new AnalyticsReporter({
+      consent: true,
+      flushInterval: 0,
+      exporters: [exporter],
+    });
     reporter.report(event());
     await reporter.flush(true);
     expect(exporter).not.toHaveBeenCalled();
@@ -228,6 +235,7 @@ describe('renderFunnelChart', () => {
     const { AnalyticsCollector } = await import('../index');
     const batches: AnalyticsPayload[] = [];
     const reporter = new AnalyticsReporter({
+      consent: true,
       exporters: [(p) => void batches.push(p)],
       flushInterval: 0,
       batchSize: 100,
@@ -258,5 +266,37 @@ describe('renderFunnelChart', () => {
     reporter.destroy();
     collector.detach();
     engine.destroy();
+  });
+});
+
+describe('A/B cross-browser aggregation', () => {
+  it('reports exposures and conversions and computes results from aggregated counts', async () => {
+    const { ABTestEngine, computeABResults } = await import('../ab-testing');
+    localStorage.clear();
+    const exposures: unknown[] = [];
+    const conversions: unknown[] = [];
+    const ab = new ABTestEngine({
+      onExposure: (e) => exposures.push(e),
+      onConversion: (e) => conversions.push(e),
+    });
+    const test = {
+      id: 't',
+      variants: [
+        { id: 'a', tourConfig: {} },
+        { id: 'b', tourConfig: {} },
+      ],
+    };
+    ab.createTest(test);
+    const v = ab.getVariant('t', 'user-1');
+    ab.recordConversion('t', v.id);
+    expect(exposures).toEqual([{ testId: 't', variantId: v.id, unitId: 'user-1' }]);
+    expect(conversions).toEqual([{ testId: 't', variantId: v.id, unitId: 'user-1' }]);
+
+    const results = computeABResults(test, {
+      a: { impressions: 1000, conversions: 100 },
+      b: { impressions: 1000, conversions: 160 },
+    });
+    expect(results.winner).toBe('b');
+    expect(results.pValue).toBeLessThan(0.05);
   });
 });

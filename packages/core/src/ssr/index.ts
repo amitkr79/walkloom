@@ -1,3 +1,4 @@
+import { getGlobalNonce } from '../nonce';
 import type { WalkLoomConfig, TourState, TourProgress } from '../types';
 import type { TourEventMap } from '../events';
 import type { WalkLoomEngine } from '../engine';
@@ -383,11 +384,7 @@ export class DeferredEngine {
 // ─── NonceManager ────────────────────────────────────────
 // CSP-compatible style injection with nonce support.
 
-let globalNonce: string | undefined;
-
-export function setGlobalNonce(nonce: string): void {
-  globalNonce = nonce;
-}
+export { setGlobalNonce, getGlobalNonce } from '../nonce';
 
 export class NonceManager {
   private nonce: string | undefined;
@@ -397,7 +394,7 @@ export class NonceManager {
   }
 
   getNonce(): string | undefined {
-    return this.nonce ?? globalNonce;
+    return this.nonce ?? getGlobalNonce();
   }
 
   createStyleElement(css: string): HTMLStyleElement {

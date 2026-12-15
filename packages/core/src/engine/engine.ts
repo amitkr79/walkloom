@@ -24,6 +24,7 @@ import { KeyboardManager } from '../keyboard/keyboard';
 import { PersistenceManager, type TourProgressData } from '../storage/storage';
 import { ActionWatcher, normalizeAction } from '../actions/action';
 import { crossFrameAnchor, isCrossFrame, scrollDeepIntoView } from '../targeting/deep';
+import { acquireTourLock, cancelLockWait, lockHolder, releaseTourLock } from './tour-lock';
 
 let tourIdCounter = 0;
 
@@ -90,6 +91,12 @@ export class WalkLoomEngine {
   private stepCleanups: Array<() => void> = [];
   private starting = false;
   private ending = false;
+  /** Steps actually shown since the last start(); 0 at the end means the tour failed. */
+  private shownThisRun = 0;
+  /** Waiting for another tour to finish (see tour-lock). */
+  private queued = false;
+  /** Bumped by stop/skip/destroy so an in-flight start() abandons itself. */
+  private startToken = 0;
   private destroyed = false;
 
   constructor(config: WalkLoomConfig) {
@@ -102,7 +109,9 @@ export class WalkLoomEngine {
 
     const tourId = config.id ?? `tour-${++tourIdCounter}`;
 
-    this.emitter = new EventEmitter();
+    this.emitter = new EventEmitter({
+      onHandlerError: (error, event) => this.reportError(error, { event, source: 'listener' }),
+    });
     this.overlay = new OverlayManager(this.emitter, this.config.animation);
     this.keyboard = new KeyboardManager({
       enabled: this.config.behavior?.keyboardNavigation !== false,
@@ -110,7 +119,7 @@ export class WalkLoomEngine {
       arrowNavigation: true,
       shortcuts: this.config.behavior?.keyboardShortcuts,
     });
-    this.persistence = new PersistenceManager(this.config.persistence);
+    this.persistence = new PersistenceManager(this.config.persistence, this.config.version);
 
     this.state = {
       id: tourId,
@@ -124,6 +133,7 @@ export class WalkLoomEngine {
     };
 
     this.setupOverlayClickHandler();
+    this.validateSteps();
     devtoolsHook()?.register(this);
   }
 
@@ -132,8 +142,23 @@ export class WalkLoomEngine {
   async start(fromStep = 0, options?: { ignorePersistence?: boolean }): Promise<void> {
     // Paused tours continue with resume(); a destroyed engine never restarts.
     const { status } = this.state;
-    if (this.destroyed || this.starting || status === 'active' || status === 'paused') return;
+    if (
+      this.destroyed ||
+      this.starting ||
+      this.queued ||
+      status === 'active' ||
+      status === 'paused'
+    )
+      return;
+    if (this.state.steps.length === 0) {
+      // Reporting "completed" here inflated completion rates for empty tours.
+      this.warn(`Tour "${this.state.id}" has no steps`, {
+        reason: 'no-steps',
+      });
+      return;
+    }
 
+    const token = ++this.startToken;
     this.starting = true;
     try {
       if ((await this.config.onBeforeStart?.(this.getState())) === false) return;
@@ -146,13 +171,38 @@ export class WalkLoomEngine {
     } finally {
       this.starting = false;
     }
-    if (this.destroyed || this.state.status === 'active') return;
+    if (this.destroyed || token !== this.startToken || this.state.status === 'active') return;
+
+    // One visible tour at a time: a later start waits for the running tour.
+    if (this.config.behavior?.concurrency !== 'parallel') {
+      const lock = acquireTourLock(this);
+      if (lock !== true) {
+        this.queued = true;
+        const holder = lockHolder() as WalkLoomEngine | null;
+        this.emitter.emit('tour:queued', {
+          tourId: this.state.id,
+          behind: holder?.state.id ?? '',
+        });
+        const acquired = await lock;
+        this.queued = false;
+        if (!acquired) return;
+        if (
+          this.destroyed ||
+          token !== this.startToken ||
+          (this.state.status as TourStatus) === 'active'
+        ) {
+          releaseTourLock(this);
+          return;
+        }
+      }
+    }
 
     this.previousFocusedElement =
       typeof document !== 'undefined' ? (document.activeElement as HTMLElement | null) : null;
 
     this.setStatus('active');
     this.state.startedAt = Date.now();
+    this.shownThisRun = 0;
 
     if (!this.config.headless) {
       this.overlay.show(this.config.overlay);
@@ -171,7 +221,7 @@ export class WalkLoomEngine {
 
     this.config.onStart?.(this.getState());
 
-    await this.goTo(fromStep);
+    await this.navigate(fromStep);
   }
 
   /**
@@ -194,7 +244,7 @@ export class WalkLoomEngine {
       return;
     }
 
-    await this.goTo(nextIndex);
+    await this.navigate(nextIndex);
   }
 
   /**
@@ -238,10 +288,28 @@ export class WalkLoomEngine {
     const currentStep = this.state.currentStep;
     if (currentStep?.config.canGoBack === false) return;
 
-    await this.goTo(this.state.currentStepIndex - 1);
+    await this.navigate(this.state.currentStepIndex - 1);
   }
 
+  /**
+   * Jumps to a step by index. An index outside the tour is a caller bug: it is
+   * reported through `onError` / `tour:error` and the tour stays where it is.
+   */
   async goTo(index: number): Promise<void> {
+    if (this.state.status !== 'active') return;
+    const total = this.state.steps.length;
+    if (!Number.isInteger(index) || index < 0 || index >= total) {
+      this.warn(`goTo(${index}) is out of range`, {
+        reason: 'step-out-of-range',
+        index,
+      });
+      return;
+    }
+    await this.navigate(index);
+  }
+
+  /** Internal navigation: clamps, so a stale saved index lands on a real step. */
+  private async navigate(index: number): Promise<void> {
     if (this.state.status !== 'active') return;
 
     const total = this.state.steps.length;
@@ -307,7 +375,7 @@ export class WalkLoomEngine {
           return;
         }
         if (policy === 'previous' && i > 0) {
-          await this.goTo(i - 1);
+          await this.navigate(i - 1);
           return;
         }
         continue;
@@ -317,16 +385,25 @@ export class WalkLoomEngine {
       return;
     }
 
-    // Ran off the end going forward: the tour is done. Going backward with no
-    // eligible step: restore the step we left.
+    // Ran off the end going forward: the tour is done, unless no step could be
+    // shown at all (every target missing), which is a failure, not a completion.
+    // Going backward with no eligible step: restore the step we left.
     if (direction === 1) {
-      await this.complete();
+      if (this.shownThisRun === 0 && this.state.steps.some((s) => s.status === 'skipped')) {
+        await this.fail(
+          new Error(`[WalkLoom] Tour "${this.state.id}" ended without showing any step`),
+        );
+      } else {
+        await this.complete();
+      }
     } else if (previous) {
       await this.showStep(previous, previous.element, previous.anchor);
     }
   }
 
   async skip(reason: TourEndReason = 'api'): Promise<void> {
+    if (this.state.status !== 'active' && this.state.status !== 'paused') this.startToken++;
+    if (this.queued) cancelLockWait(this);
     if (
       this.destroyed ||
       this.ending ||
@@ -453,6 +530,8 @@ export class WalkLoomEngine {
    * `idle`, so it can start again. Used when another tab finishes the tour.
    */
   async stop(reason: TourEndReason = 'api'): Promise<void> {
+    this.startToken++;
+    if (this.queued) cancelLockWait(this);
     if (this.state.status !== 'active' && this.state.status !== 'paused') return;
     this.setStatus('idle');
     await this.cleanup(false);
@@ -490,6 +569,7 @@ export class WalkLoomEngine {
     }
     this.config = { ...this.config, steps: [...steps] };
     this.state.steps = resolveSteps(steps);
+    this.validateSteps();
     this.state.currentStep = null;
     this.state.currentStepIndex = -1;
     this.state.startedAt = null;
@@ -551,6 +631,8 @@ export class WalkLoomEngine {
   destroy(): void {
     if (this.destroyed) return;
     this.destroyed = true;
+    this.startToken++;
+    cancelLockWait(this);
     // Every public method checks the status, so idle makes them all no-ops.
     if (this.state.status === 'active' || this.state.status === 'paused') this.setStatus('idle');
     void this.cleanup(false);
@@ -703,14 +785,12 @@ export class WalkLoomEngine {
     // stores it on ResolvedStep — it never calls DOM methods on it directly
     // when headless: true.
     if (this.config.platform?.resolveTarget) {
-      try {
-        const resolved = this.config.platform.resolveTarget(target);
-        if (resolved) {
-          step.targetMethod = 'element';
-          return resolved as HTMLElement;
-        }
-      } catch {
-        // Fall through to report the error below.
+      const signal = this.navAbort.signal;
+      const resolved = await this.pollPlatformTarget(step, signal);
+      if (signal.aborted) return undefined;
+      if (resolved) {
+        step.targetMethod = 'element';
+        return resolved as HTMLElement;
       }
       this.reportError(
         new Error(`[WalkLoom] Platform adapter could not resolve target for step "${step.id}".`),
@@ -730,6 +810,32 @@ export class WalkLoomEngine {
         stepIndex: step.index,
       });
       return undefined;
+    }
+  }
+
+  /**
+   * Retries `platform.resolveTarget` until `targetTimeout` (as the DOM path does), so
+   * a view that mounts a moment after navigation is still found. Null on timeout/abort.
+   */
+  private async pollPlatformTarget(step: ResolvedStep, signal: AbortSignal): Promise<unknown> {
+    const resolve = this.config.platform!.resolveTarget!;
+    const deadline = Date.now() + (this.config.behavior?.targetTimeout ?? 5000);
+    const interval = this.config.behavior?.targetRetryInterval ?? 200;
+    let waiting = false;
+    for (;;) {
+      try {
+        const found = resolve(step.config.target!);
+        if (found) return found;
+      } catch {
+        // adapter threw: treat as not found yet
+      }
+      const left = deadline - Date.now();
+      if (signal.aborted || left <= 0) return null;
+      if (!waiting) {
+        waiting = true;
+        this.opt(step, 'onWaitingForTarget')?.(step, signal);
+      }
+      await new Promise((r) => setTimeout(r, Math.min(interval, left)));
     }
   }
 
@@ -976,6 +1082,9 @@ export class WalkLoomEngine {
           behavior: behavior === 'none' ? 'instant' : behavior,
           padding,
         });
+      } else if (this.config.platform?.resolveTarget) {
+        // Platform targets (e.g. React Native views) aren't DOM nodes: without an
+        // adapter scrollTo there is nothing safe to scroll.
       } else if (isCrossFrame(element)) {
         scrollDeepIntoView(element, behavior === 'none' ? 'instant' : behavior);
       } else {
@@ -1001,6 +1110,7 @@ export class WalkLoomEngine {
     this.startStepAction(step);
 
     this.stepShowTimestamp = Date.now();
+    this.shownThisRun++;
 
     this.emitter.emit('step:show', {
       stepId: step.id,
@@ -1071,6 +1181,34 @@ export class WalkLoomEngine {
     }
   }
 
+  /** Ends a tour that could not show anything: status 'errored', progress untouched. */
+  private async fail(error: Error): Promise<void> {
+    this.reportError(error, { reason: 'no-step-shown' });
+    this.setStatus('errored');
+    await this.cleanup(false);
+    this.notifySubscribers();
+  }
+
+  /** A configuration or API misuse: logged for the developer and reported. */
+  private warn(message: string, context: Record<string, unknown>): void {
+    console.warn(`[WalkLoom] ${message}`);
+    this.reportError(new Error(`[WalkLoom] ${message}`), context);
+  }
+
+  /** Step ids key analytics, branching and `goTo`-by-id; they must be unique. */
+  private validateSteps(): void {
+    const seen = new Set<string>();
+    for (const step of this.state.steps) {
+      if (seen.has(step.id)) {
+        this.warn(`Duplicate step id "${step.id}"`, {
+          reason: 'duplicate-step-id',
+          stepId: step.id,
+        });
+      }
+      seen.add(step.id);
+    }
+  }
+
   private reportError(error: Error, context: Record<string, unknown>): void {
     this.emitter.emit('tour:error', { tourId: this.state.id, error, context });
     this.config.onError?.(error, context);
@@ -1131,6 +1269,7 @@ export class WalkLoomEngine {
 
   private setStatus(status: TourStatus): void {
     this.state.status = status;
+    if (status !== 'active' && status !== 'paused') releaseTourLock(this);
     this.snapshot = null;
     this.emitter.emit('state:change', { state: this.getState() });
   }

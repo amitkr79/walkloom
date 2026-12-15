@@ -1,3 +1,4 @@
+import { getGlobalNonce } from '@walkloom/core';
 const STYLE_ID = 'walkloom-assistant-styles';
 
 export const ASSISTANT_CSS = `
@@ -142,6 +143,26 @@ export const ASSISTANT_CSS = `
   cursor: pointer;
 }
 
+.walkloom-ask__draft {
+  margin: 0;
+  padding: 12px 14px;
+  font-size: 14px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  color: var(--wl-color-text-secondary, #52525b);
+}
+.walkloom-ask__draft::after {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 1em;
+  margin-inline-start: 2px;
+  vertical-align: text-bottom;
+  background: currentColor;
+  animation: walkloom-ask-caret 1s steps(2) infinite;
+}
+@keyframes walkloom-ask-caret { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .walkloom-ask__draft::after { animation: none; } }
 .walkloom-ask__card {
   padding: 12px 14px;
   border-radius: 10px;
@@ -194,7 +215,8 @@ export function injectAssistantStyles(nonce?: string): void {
   if (typeof document === 'undefined' || document.getElementById(STYLE_ID)) return;
   const style = document.createElement('style');
   style.id = STYLE_ID;
-  if (nonce) style.nonce = nonce;
+  const cspNonce = nonce ?? getGlobalNonce();
+  if (cspNonce) style.nonce = cspNonce;
   style.textContent = ASSISTANT_CSS;
   document.head.appendChild(style);
 }

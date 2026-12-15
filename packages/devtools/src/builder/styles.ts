@@ -31,6 +31,7 @@ export const BUILDER_CSS = /* @__PURE__ */ (() => `
 .sb.hidden { transform: translate3d(100%, 0, 0); opacity: 0; pointer-events: none; }
 .head { display: flex; gap: 6px; align-items: center; padding: 10px; border-bottom: 1px solid var(--line); background: var(--bg2); }
 .head input.tour-id { flex: 1; min-width: 0; font-weight: 600; }
+.head .who { max-width: 10ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: var(--muted); }
 .tabs { display: flex; gap: 2px; padding: 0 8px; border-bottom: 1px solid var(--line); background: var(--bg2); }
 .tab { border: 0; background: none; color: var(--muted); padding: 8px 10px; cursor: pointer; font: inherit; position: relative; }
 .tab[aria-selected="true"] { color: var(--fg); }

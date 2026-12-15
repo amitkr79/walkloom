@@ -72,9 +72,16 @@ export interface ReporterConfig {
   flushInterval?: number;
   /** Max queued events while a destination is failing or offline; oldest are dropped (default 1000). */
   maxQueueSize?: number;
+  /** Sent with every endpoint request, including unload flushes (which then use a keepalive fetch instead of a beacon). */
   headers?: Record<string, string>;
+  /** `fetch` credentials mode for `endpoint` (default `'same-origin'`; `'include'` for a cross-origin collector using cookies). */
+  credentials?: RequestCredentials;
   metadata?: Record<string, unknown>;
-  /** Default consent when none is stored (default true). Set false to require opt-in. */
+  /**
+   * Consent assumed when no decision is stored (default `false`: opt-in, nothing is
+   * tracked until `setConsent(true)`). Set `true` only where your legal basis allows
+   * tracking without consent.
+   */
   consent?: boolean;
   /** Consent policy version; a stored decision for another version is ignored. */
   consentVersion?: string;
@@ -159,7 +166,7 @@ export class AnalyticsReporter {
     this.exporters = [...(config.exporters ?? []), ...(config.onReport ? [config.onReport] : [])];
     this.redact = config.privacy?.redact ?? [];
     this.consent = loadConsent(config.consentVersion) ?? {
-      granted: config.consent ?? true,
+      granted: config.consent ?? false,
       updatedAt: null,
       version: config.consentVersion,
     };
@@ -390,6 +397,7 @@ export class AnalyticsReporter {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', ...this.config.headers },
           body: JSON.stringify(payload),
+          credentials: this.config.credentials ?? 'same-origin',
           keepalive: true,
         }).then((res) => {
           if (!res.ok) throw new Error(`Analytics endpoint responded ${res.status}`);
@@ -421,9 +429,22 @@ export class AnalyticsReporter {
         .then(() => exporter(payload))
         .catch(() => {});
     }
-    if (this.config.endpoint && typeof navigator !== 'undefined' && navigator.sendBeacon) {
+    if (!this.config.endpoint) return;
+    const body = JSON.stringify(payload);
+    if (this.config.headers && Object.keys(this.config.headers).length > 0) {
+      // Beacons cannot carry headers (e.g. auth); a keepalive fetch survives unload and can.
+      if (typeof fetch === 'function') {
+        void fetch(this.config.endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...this.config.headers },
+          body,
+          credentials: this.config.credentials ?? 'same-origin',
+          keepalive: true,
+        }).catch(() => {});
+      }
+    } else if (typeof navigator !== 'undefined' && navigator.sendBeacon) {
       // A plain-text body keeps the beacon a "simple" request (no CORS preflight).
-      navigator.sendBeacon(this.config.endpoint, JSON.stringify(payload));
+      navigator.sendBeacon(this.config.endpoint, body);
     }
   };
 }

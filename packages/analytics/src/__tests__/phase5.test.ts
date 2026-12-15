@@ -136,10 +136,14 @@ describe('privacy & identity', () => {
 
   it('honors Global Privacy Control unless disabled', () => {
     vi.stubGlobal('navigator', { ...navigator, globalPrivacyControl: true });
-    const r = new AnalyticsReporter({ flushInterval: 0 });
+    const r = new AnalyticsReporter({ consent: true, flushInterval: 0 });
     r.report({ type: 'x', tourId: 't', data: {} });
     expect(r.getPendingCount()).toBe(0);
-    const r2 = new AnalyticsReporter({ flushInterval: 0, privacy: { respectDoNotTrack: false } });
+    const r2 = new AnalyticsReporter({
+      consent: true,
+      flushInterval: 0,
+      privacy: { respectDoNotTrack: false },
+    });
     r2.report({ type: 'x', tourId: 't', data: {} });
     expect(r2.getPendingCount()).toBe(1);
   });
@@ -147,6 +151,7 @@ describe('privacy & identity', () => {
   it('identifies with pseudonymized ids, redacts fields, and attaches ids to payloads', async () => {
     const sent: AnalyticsPayload[] = [];
     const r = new AnalyticsReporter({
+      consent: true,
       flushInterval: 0,
       exporters: [(p) => void sent.push(p)],
       privacy: { pseudonymizeUserId: { salt: 's' }, redact: ['email'] },
@@ -164,7 +169,7 @@ describe('privacy & identity', () => {
 
   it('forget() erases local data, rotates ids and notifies the app', async () => {
     const onForget = vi.fn();
-    const r = new AnalyticsReporter({ flushInterval: 0, onForget });
+    const r = new AnalyticsReporter({ consent: true, flushInterval: 0, onForget });
     r.identify('u1');
     const before = getAnonymousId();
     localStorage.setItem('walkloom_ab_state', '{}');
@@ -182,6 +187,7 @@ describe('privacy & identity', () => {
     vi.useFakeTimers();
     const sent: AnalyticsPayload[] = [];
     const r = new AnalyticsReporter({
+      consent: true,
       flushInterval: 0,
       maxEventAge: 1000,
       exporters: [(p) => void sent.push(p)],
@@ -434,5 +440,24 @@ describe('dashboard', () => {
     const metrics = stepMetrics(merged, 't-miss', { now: T0 + 50 });
     expect(metrics).toHaveLength(1);
     expect(metrics[0]).toMatchObject({ index: 1, id: 'missing-step', targetMissing: 2 });
+  });
+});
+
+describe('consent default', () => {
+  it('is opt-in: nothing is exported until consent is granted', async () => {
+    localStorage.removeItem('walkloom_consent');
+    const exporter = vi.fn();
+    const reporter = new AnalyticsReporter({ exporters: [exporter], flushInterval: 0 });
+    expect(reporter.getConsent().granted).toBe(false);
+    reporter.report({ type: 'tour:start', tourId: 't' } as never);
+    await reporter.flush(true);
+    expect(exporter).not.toHaveBeenCalled();
+    expect(reporter.getPendingCount()).toBe(0);
+
+    reporter.setConsent(true);
+    reporter.report({ type: 'tour:start', tourId: 't' } as never);
+    await reporter.flush(true);
+    expect(exporter).toHaveBeenCalledOnce();
+    reporter.destroy();
   });
 });

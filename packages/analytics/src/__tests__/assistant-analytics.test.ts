@@ -14,6 +14,7 @@ describe('§10.4 Unmet-Intent Assistant Analytics', () => {
   it('records assistant events and respects GPC + privacy.redact', async () => {
     const batches: AnalyticsPayload[] = [];
     const reporter = new AnalyticsReporter({
+      consent: true,
       batchSize: 10,
       flushInterval: 0,
       privacy: { redact: ['query'] },
@@ -53,6 +54,7 @@ describe('§10.4 Unmet-Intent Assistant Analytics', () => {
     Object.defineProperty(navigator, 'globalPrivacyControl', { value: true, configurable: true });
     const gpcBatches: AnalyticsPayload[] = [];
     const gpcReporter = new AnalyticsReporter({
+      consent: true,
       batchSize: 1,
       flushInterval: 0,
       exporters: [(p) => void gpcBatches.push(p)],
@@ -66,6 +68,7 @@ describe('§10.4 Unmet-Intent Assistant Analytics', () => {
   it('aggregates unmet queries and merges assistant stats in InsightsAggregator', async () => {
     const sent: AnalyticsPayload[] = [];
     const reporter = new AnalyticsReporter({
+      consent: true,
       batchSize: 10,
       flushInterval: 0,
       exporters: [(p) => void sent.push(p)],

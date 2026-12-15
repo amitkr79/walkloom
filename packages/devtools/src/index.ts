@@ -229,7 +229,8 @@ export class WalkLoomDevTools {
 
 // ─── DevTools protocol (extension panel + in-page inspector) ───
 export { DevToolsAgent, readThemeVars, setThemeVar } from './agent';
-export type { AgentOptions, BuilderModule } from './agent';
+export type { AgentOptions, AgentBuilderOptions, BuilderModule } from './agent';
+export type { PanelOptions } from './panel/index';
 export { installHook, getHook, HOOK_NAME } from './hook';
 export type { DevToolsHook } from './hook';
 export { createChannel, windowTransport, DevToolsClient } from './transport';

@@ -1,3 +1,4 @@
+import { getGlobalNonce } from '@walkloom/core';
 const STYLE_ID = 'walkloom-miniplayer-styles';
 
 export const MINIPLAYER_CSS = `
@@ -224,7 +225,8 @@ export function injectMiniPlayerStyles(nonce?: string): void {
   if (typeof document === 'undefined' || document.getElementById(STYLE_ID)) return;
   const style = document.createElement('style');
   style.id = STYLE_ID;
-  if (nonce) style.nonce = nonce;
+  const cspNonce = nonce ?? getGlobalNonce();
+  if (cspNonce) style.nonce = cspNonce;
   style.textContent = MINIPLAYER_CSS;
   document.head.appendChild(style);
 }

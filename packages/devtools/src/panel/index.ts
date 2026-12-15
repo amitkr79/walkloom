@@ -3,7 +3,7 @@ import type { TourSummary, WireEvent, WireTourState, TargetReport, TourProfile }
 import { RingBuffer } from '../ring-buffer';
 import { DevToolsClient, type Transport } from '../transport';
 import { PANEL_CSS } from './styles';
-import { h } from '../dom';
+import { h, styleEl } from '../dom';
 
 /**
  * The DevTools panel. Pure DOM, no framework, and it only talks to a
@@ -29,11 +29,20 @@ const ROW_HEIGHT = 22;
 
 const fmt = (ms: number) => (ms >= 1000 ? `${(ms / 1000).toFixed(2)} s` : `${ms.toFixed(1)} ms`);
 
-export function mountPanel(container: HTMLElement, transport: Transport): PanelHandle {
+export interface PanelOptions {
+  /** CSP nonce for the panel's style element (default: `setGlobalNonce`). */
+  nonce?: string;
+}
+
+export function mountPanel(
+  container: HTMLElement,
+  transport: Transport,
+  options: PanelOptions = {},
+): PanelHandle {
   const client = new DevToolsClient(transport);
   const host = h('div', { class: 'tfd-host' });
   const root = host.attachShadow({ mode: 'open' });
-  root.append(h('style', {}, PANEL_CSS));
+  root.append(styleEl(PANEL_CSS, options.nonce));
   container.append(host);
 
   const events = new RingBuffer<WireEvent>(5000);

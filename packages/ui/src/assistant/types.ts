@@ -37,6 +37,8 @@ export interface AssistantStateLike {
   match: AssistantMatchLike | null;
   currentStepIndex: number;
   totalSteps: number;
+  /** Answer text streamed so far while `status` is `asking`. */
+  draft?: string;
 }
 
 /** Structural contract satisfied by `@walkloom/ai/assistant`'s `NavigatorRuntime` without runtime coupling. */

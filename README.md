@@ -1,3 +1,5 @@
+<p align="center"><img src=".github/assets/walkloom-wordmark.png" alt="WalkLoom" height="56"></p>
+
 # WalkLoom SDK
 
 > Framework-agnostic, AI-assisted product tour SDK for modern web apps.

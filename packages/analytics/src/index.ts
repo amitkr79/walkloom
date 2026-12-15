@@ -26,6 +26,7 @@ export { trackExporter, ga4Exporter, consoleExporter, eventsToCSV } from './expo
 
 export {
   ABTestEngine,
+  computeABResults,
   twoProportionPValue,
   launchDarklyAssigner,
   statsigAssigner,
@@ -37,6 +38,8 @@ export type {
   ABTestResults,
   ABVariantResult,
   ABTestEngineOptions,
+  ABExperimentEvent,
+  ABVariantCounts,
   VariantAssigner,
 } from './ab-testing';
 

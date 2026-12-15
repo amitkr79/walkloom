@@ -49,6 +49,33 @@ describe('§8.1 GhostCursor (@walkloom/ui/cursor)', () => {
     expect(onHandoff).toHaveBeenCalledWith('complete');
   });
 
+  it('labels the cursor as a demo by default, accepts a custom label, and hides it with false', async () => {
+    const btn = addEl('button', 'label-target');
+    const cursor = new GhostCursor();
+    cleanups.push(() => cursor.destroy());
+    const label = () => document.querySelector<HTMLElement>('.walkloom-cursor__label')!;
+
+    await cursor.play([{ type: 'move', delay: 0 }], btn, { duration: 0 });
+    expect(label().textContent).toBe('Demo');
+    expect(label().hidden).toBe(false);
+
+    await cursor.play([{ type: 'move', delay: 0 }], btn, { duration: 0, cursorLabel: 'Watch' });
+    expect(label().textContent).toBe('Watch');
+
+    await cursor.play([{ type: 'move', delay: 0 }], btn, { duration: 0, cursorLabel: false });
+    expect(label().hidden).toBe(true);
+  });
+
+  it('click ripple is a one-shot fade-out animation, not a persistent ring', async () => {
+    const { injectCursorStyles } = await import('../cursor');
+    injectCursorStyles(document.head);
+    const css = document.head.querySelector('[data-walkloom-cursor-styles]')?.textContent ?? '';
+    expect(css).toMatch(
+      /\.walkloom-cursor__pulse--active\{animation:walkloom-cursor-ripple [^}]*forwards\}/,
+    );
+    expect(css).toMatch(/@keyframes walkloom-cursor-ripple\{[^@]*to\{opacity:0/);
+  });
+
   it('executes clicks/typing when allowSideEffects is true and yields cleanly on user input', async () => {
     const input = addEl('input', 'email') as HTMLInputElement;
     const cursor = new GhostCursor();
