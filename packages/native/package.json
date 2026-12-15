@@ -1,6 +1,6 @@
 {
   "name": "@walkloom/native",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "React Native bindings for WalkLoom product tour SDK",
   "type": "module",
   "main": "./dist/index.cjs",
