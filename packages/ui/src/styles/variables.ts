@@ -1,3 +1,4 @@
+import { getGlobalNonce } from '@walkloom/core';
 export interface WalkLoomTheme {
   colors: {
     primary: string;
@@ -38,32 +39,38 @@ export interface WalkLoomTheme {
   };
 }
 
+/**
+ * Neutral, product-grade default: ink primary, zinc neutrals, hairline
+ * borders and layered soft shadows, so the tour reads as part of the host
+ * app rather than a third-party widget. Packs override colors as needed.
+ */
 export const defaultTheme: WalkLoomTheme = {
   colors: {
-    primary: '#4f46e5',
-    primaryHover: '#4338ca',
+    primary: '#18181b',
+    primaryHover: '#3f3f46',
     bg: '#ffffff',
-    text: '#1e1e2e',
-    textSecondary: '#64748b',
-    border: '#e2e8f0',
-    shadow: 'rgba(0, 0, 0, 0.08)',
-    overlayBg: 'rgba(0, 0, 0, 0.5)',
+    text: '#09090b',
+    textSecondary: '#52525b',
+    border: 'rgba(9, 9, 11, 0.09)',
+    shadow: 'rgba(9, 9, 11, 0.10)',
+    overlayBg: 'rgba(9, 9, 11, 0.45)',
+    bgHover: 'rgba(9, 9, 11, 0.045)',
   },
   spacing: {
-    padding: '20px',
+    padding: '18px',
     gap: '12px',
-    borderRadius: '12px',
+    borderRadius: '14px',
   },
   typography: {
     fontFamily:
-      '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
-    fontSizeSm: '12px',
+      'Inter, "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+    fontSizeSm: '13px',
     fontSizeBase: '14px',
-    fontSizeLg: '16px',
+    fontSizeLg: '15px',
   },
   transition: {
-    duration: '200ms',
-    easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
+    duration: '220ms',
+    easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
   },
   zIndex: {
     overlay: 99990,
@@ -74,16 +81,16 @@ export const defaultTheme: WalkLoomTheme = {
 export const darkTheme: WalkLoomTheme = /* @__PURE__ */ (() => ({
   ...defaultTheme,
   colors: {
-    primary: '#818cf8',
-    primaryHover: '#a5b4fc',
-    bg: '#1e1e2e',
-    text: '#f1f5f9',
-    textSecondary: '#94a3b8',
-    border: '#334155',
-    shadow: 'rgba(0, 0, 0, 0.3)',
-    overlayBg: 'rgba(0, 0, 0, 0.7)',
-    primaryText: '#0f0f1a',
-    bgHover: 'rgba(255, 255, 255, 0.08)',
+    primary: '#fafafa',
+    primaryHover: '#e4e4e7',
+    bg: '#18181b',
+    text: '#fafafa',
+    textSecondary: '#a1a1aa',
+    border: 'rgba(255, 255, 255, 0.10)',
+    shadow: 'rgba(0, 0, 0, 0.45)',
+    overlayBg: 'rgba(0, 0, 0, 0.65)',
+    primaryText: '#09090b',
+    bgHover: 'rgba(255, 255, 255, 0.07)',
   },
 }))();
 
@@ -324,7 +331,8 @@ ${themeToCustomProperties(theme)}
 
   const style = document.createElement('style');
   style.id = STYLE_ID;
-  if (nonce) style.nonce = nonce;
+  const cspNonce = nonce ?? getGlobalNonce();
+  if (cspNonce) style.nonce = cspNonce;
   style.textContent = css;
   container.appendChild(style);
   return style;

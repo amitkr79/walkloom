@@ -28,6 +28,7 @@ export class AskLauncher {
   private bodyHost: HTMLElement | null = null;
   private inputEl: HTMLInputElement | null = null;
   private submitBtn: HTMLButtonElement | null = null;
+  private draftEl: HTMLElement | null = null;
   private dialogOpen = false;
   private restoreFocus: HTMLElement | null = null;
   private restoreTriggerFocus = false;
@@ -103,6 +104,12 @@ export class AskLauncher {
         }
         if (state.status === 'completed' && state.match) {
           announce(`Completed guided walkthrough: ${state.match.title}`, 'polite');
+        }
+        // Streamed tokens arrive many times a second: touch one text node,
+        // not the whole dialog (which would also reset focus and chips).
+        if (state.status === 'asking' && state.draft && this.draftEl?.isConnected) {
+          this.draftEl.textContent = state.draft;
+          return;
         }
         this.render();
       }),
@@ -269,6 +276,19 @@ export class AskLauncher {
 
     const body = this.bodyHost!;
     body.innerHTML = '';
+    this.draftEl = null;
+
+    if (state.status === 'asking' && state.draft !== undefined) {
+      // Not a live region: a screen reader would read every token. The final
+      // card is announced instead.
+      const draft = document.createElement('p');
+      draft.className = 'walkloom-ask__draft';
+      draft.setAttribute('aria-busy', 'true');
+      draft.textContent = state.draft;
+      body.appendChild(draft);
+      this.draftEl = draft;
+      return;
+    }
 
     const suggestions = state.match?.suggestions?.length
       ? state.match.suggestions

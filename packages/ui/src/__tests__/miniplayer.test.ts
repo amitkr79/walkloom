@@ -22,6 +22,38 @@ afterEach(() => {
 });
 
 describe('§8.2 Mini-player & PiP resume chip', () => {
+  it('leaves navigation to the step tooltip: no dock Next unless showNext is set', async () => {
+    ['a', 'b'].forEach(addTarget);
+    const make = (showNext?: boolean) => {
+      const engine = new WalkLoomEngine({
+        id: `nav-${String(showNext)}`,
+        headless: true,
+        behavior: { scrollBehavior: 'none', targetTimeout: 50 },
+        steps: [
+          { id: 's1', target: 'a', title: 'One' },
+          { id: 's2', target: 'b', title: 'Two' },
+        ],
+      });
+      const player = attachMiniPlayer(engine, { showNext });
+      cleanups.push(() => {
+        player.destroy();
+        engine.destroy();
+      });
+      return engine;
+    };
+
+    await make().start();
+    expect(document.querySelector('[data-action="next"]')).toBeNull();
+    expect(document.querySelector('[data-action="rewind"]')).not.toBeNull();
+    expect(document.querySelector('[data-action="collapse"]')).not.toBeNull();
+    for (const fn of cleanups.splice(0)) fn();
+
+    const engine = make(true);
+    await engine.start();
+    document.querySelector<HTMLButtonElement>('[data-action="next"]')!.click();
+    await vi.waitFor(() => expect(engine.getState().currentStepIndex).toBe(1));
+  });
+
   it('groups chapters, formats expected time upfront, seeks via scrubber, and rewinds 1 step', async () => {
     ['a', 'b', 'c', 'd', 'e'].forEach(addTarget);
     const engine = new WalkLoomEngine({

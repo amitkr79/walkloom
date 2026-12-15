@@ -1,3 +1,4 @@
+import { getGlobalNonce } from '@walkloom/core';
 import type { AnimationSpec } from '../packs/types';
 import { solveSpring } from './spring';
 
@@ -113,7 +114,8 @@ export function ensureKeyframes(
       existing?.remove();
       const style = document.createElement('style');
       style.id = MOTION_STYLE_ID;
-      if (nonce) style.nonce = nonce;
+      const cspNonce = nonce ?? getGlobalNonce();
+      if (cspNonce) style.nonce = cspNonce;
       targetRoot(root).appendChild(style);
       record = { style, rules: new Set() };
     }
