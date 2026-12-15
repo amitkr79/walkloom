@@ -46,8 +46,61 @@ const STORAGE_PREFIX = 'walkloom_ab_';
  */
 export type VariantAssigner = (test: ABTest, unitId: string) => string | null | undefined;
 
+/** One experiment event, for sending to your backend (see `ABTestEngineOptions`). */
+export interface ABExperimentEvent {
+  testId: string;
+  variantId: string;
+  /** The bucketing unit: the `userId` passed to `getVariant`, else the anonymous id. */
+  unitId: string;
+}
+
 export interface ABTestEngineOptions {
   assign?: VariantAssigner;
+  /**
+   * Called on each counted impression (first assignment per browser). Local counts
+   * describe only this browser; forward these to your backend, aggregate there, and
+   * compute results with `computeABResults`.
+   */
+  onExposure?: (event: ABExperimentEvent) => void;
+  /** Called on each counted conversion (at most once per browser per test). */
+  onConversion?: (event: ABExperimentEvent) => void;
+}
+
+/** Per-variant totals, e.g. aggregated server-side from `onExposure` / `onConversion`. */
+export type ABVariantCounts = Record<string, { impressions: number; conversions: number }>;
+
+/**
+ * Results (rates, winner, p-value) from counts. Pure, so the same statistics run on
+ * your server over every user's events, not just one browser's.
+ */
+export function computeABResults(test: ABTest, counts: ABVariantCounts): ABTestResults {
+  const variants: ABVariantResult[] = test.variants.map((v) => {
+    const impressions = counts[v.id]?.impressions ?? 0;
+    const conversions = counts[v.id]?.conversions ?? 0;
+    return {
+      id: v.id,
+      impressions,
+      conversions,
+      conversionRate: impressions > 0 ? conversions / impressions : 0,
+    };
+  });
+
+  const totalImpressions = variants.reduce((s, v) => s + v.impressions, 0);
+  const totalConversions = variants.reduce((s, v) => s + v.conversions, 0);
+
+  const [best, runnerUp] = [...variants].sort((a, b) => b.conversionRate - a.conversionRate);
+  const pValue =
+    best && runnerUp
+      ? twoProportionPValue(
+          best.conversions,
+          best.impressions,
+          runnerUp.conversions,
+          runnerUp.impressions,
+        )
+      : null;
+  const winner = pValue !== null && pValue < (test.alpha ?? 0.05) ? best!.id : null;
+
+  return { testId: test.id, variants, totalImpressions, totalConversions, winner, pValue };
 }
 
 /** Standard normal CDF (Abramowitz & Stegun 7.1.26, |error| < 1.5e-7). */
@@ -85,8 +138,12 @@ export class ABTestEngine {
   private conversions = new Map<string, Map<string, number>>();
 
   private readonly assign?: VariantAssigner;
+  private readonly options: ABTestEngineOptions;
+  /** Unit of the last assignment per test, so conversions report the same unit. */
+  private readonly units = new Map<string, string>();
 
   constructor(options: ABTestEngineOptions = {}) {
+    this.options = options;
     this.assign = options.assign;
     this.loadState();
   }
@@ -131,6 +188,7 @@ export class ABTestEngine {
     }
 
     const unit = userId ?? getAnonymousId();
+    this.units.set(testId, unit);
     const externalId = this.assign?.(test, unit);
     const external = externalId ? test.variants.find((v) => v.id === externalId) : undefined;
 
@@ -147,6 +205,7 @@ export class ABTestEngine {
     this.cacheAssignment(testId, variant.id);
     this.recordImpression(testId, variant.id);
     this.saveState();
+    this.notify(this.options.onExposure, { testId, variantId: variant.id, unitId: unit });
     return variant;
   }
 
@@ -165,6 +224,17 @@ export class ABTestEngine {
     const current = convMap.get(variantId) ?? 0;
     convMap.set(variantId, current + 1);
     this.saveState();
+    const unitId = this.units.get(testId) ?? getAnonymousId();
+    this.notify(this.options.onConversion, { testId, variantId, unitId });
+  }
+
+  /** Host callbacks must never break assignment or counting. */
+  private notify(cb: ((e: ABExperimentEvent) => void) | undefined, event: ABExperimentEvent): void {
+    try {
+      cb?.(event);
+    } catch (err) {
+      console.error('[WalkLoom] A/B callback failed:', err);
+    }
   }
 
   getResults(testId: string): ABTestResults {
@@ -175,35 +245,11 @@ export class ABTestEngine {
 
     const impMap = this.impressions.get(testId) ?? new Map<string, number>();
     const convMap = this.conversions.get(testId) ?? new Map<string, number>();
-
-    const variants: ABVariantResult[] = test.variants.map((v) => {
-      const impressions = impMap.get(v.id) ?? 0;
-      const conversions = convMap.get(v.id) ?? 0;
-      return {
-        id: v.id,
-        impressions,
-        conversions,
-        conversionRate: impressions > 0 ? conversions / impressions : 0,
-      };
-    });
-
-    const totalImpressions = variants.reduce((s, v) => s + v.impressions, 0);
-    const totalConversions = variants.reduce((s, v) => s + v.conversions, 0);
-
-    const ranked = [...variants].sort((a, b) => b.conversionRate - a.conversionRate);
-    const [best, runnerUp] = ranked;
-    const pValue =
-      best && runnerUp
-        ? twoProportionPValue(
-            best.conversions,
-            best.impressions,
-            runnerUp.conversions,
-            runnerUp.impressions,
-          )
-        : null;
-    const winner = pValue !== null && pValue < (test.alpha ?? 0.05) ? best!.id : null;
-
-    return { testId, variants, totalImpressions, totalConversions, winner, pValue };
+    const counts: ABVariantCounts = {};
+    for (const v of test.variants) {
+      counts[v.id] = { impressions: impMap.get(v.id) ?? 0, conversions: convMap.get(v.id) ?? 0 };
+    }
+    return computeABResults(test, counts);
   }
 
   removeTest(testId: string): void {

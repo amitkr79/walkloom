@@ -5,6 +5,7 @@ import {
   offset,
   arrow as arrowMiddleware,
   hide,
+  size,
   autoUpdate,
   type Boundary,
   type ReferenceElement,
@@ -54,6 +55,20 @@ export async function computeStepPosition(
   if (config.shift !== false) {
     middleware.push(shift(bounds));
   }
+
+  // Expose the room left on the chosen side, so a long step can cap its height
+  // and scroll its text instead of running off-screen (UI reads the variable).
+  middleware.push(
+    size({
+      ...bounds,
+      apply({ availableHeight, elements }) {
+        elements.floating.style.setProperty(
+          '--wl-available-height',
+          `${Math.max(160, Math.floor(availableHeight))}px`,
+        );
+      },
+    }),
+  );
 
   if (config.arrow !== false && arrowElement) {
     middleware.push(arrowMiddleware({ element: arrowElement, padding: 8 }));

@@ -8,6 +8,8 @@ import type {
 
 export interface TourEventMap {
   'tour:start': { tourId: string; totalSteps: number };
+  /** Another tour is running; this one starts when it ends. */
+  'tour:queued': { tourId: string; behind: string };
   'tour:complete': { tourId: string; duration: number; stepsCompleted: number };
   'tour:skip': { tourId: string; atStep: number; reason?: TourEndReason };
   'tour:pause': { tourId: string; atStep: number };
@@ -66,6 +68,21 @@ export class EventEmitter {
   private history: Array<{ event: string; data: unknown; timestamp: number }> = [];
   private maxHistory = 100;
 
+  /**
+   * `onHandlerError` receives exceptions thrown by listeners (after they are logged),
+   * so a host can surface them as `tour:error`. Never called for errors thrown by
+   * `tour:error` listeners themselves, which would loop.
+   */
+  constructor(
+    private readonly options: { onHandlerError?: (error: Error, event: string) => void } = {},
+  ) {}
+
+  private handlerFailed(event: string, kind: string, err: unknown): void {
+    console.error(`[WalkLoom] Error in ${kind} for "${event}":`, err);
+    if (event === 'tour:error') return;
+    this.options.onHandlerError?.(err instanceof Error ? err : new Error(String(err)), event);
+  }
+
   on<K extends keyof TourEventMap>(event: K, handler: EventHandler<TourEventMap[K]>): () => void {
     const handlers = this.handlers.get(event) ?? new Set();
     handlers.add(handler as EventHandler<unknown>);
@@ -105,7 +122,7 @@ export class EventEmitter {
         try {
           handler(data);
         } catch (err) {
-          console.error(`[WalkLoom] Error in event handler for "${event}":`, err);
+          this.handlerFailed(event, 'event handler', err);
         }
       }
     }
@@ -116,7 +133,7 @@ export class EventEmitter {
         try {
           handler(data);
         } catch (err) {
-          console.error(`[WalkLoom] Error in once handler for "${event}":`, err);
+          this.handlerFailed(event, 'once handler', err);
         }
       }
       this.onceHandlers.delete(event);
@@ -126,7 +143,7 @@ export class EventEmitter {
       try {
         handler(event, data);
       } catch (err) {
-        console.error(`[WalkLoom] Error in wildcard handler:`, err);
+        this.handlerFailed(event, 'wildcard handler', err);
       }
     }
   }

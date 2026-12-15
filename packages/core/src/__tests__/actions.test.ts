@@ -85,6 +85,7 @@ describe('action steps', () => {
     await loose.start();
     icon.click();
     await vi.waitFor(() => expect(loose.getState().currentStepIndex).toBe(1));
+    loose.destroy(); // one tour at a time: the next start would queue behind it
 
     const strict = makeEngine([
       { target: 'export', action: { type: 'click', strict: true } },

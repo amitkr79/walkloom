@@ -2,14 +2,19 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { WalkLoomEngine, waitForTarget, setAITargetResolver } from '../index';
 import { lazy, lazyAITargetResolver, lazyPlugin, type PluginAttach } from '../lazy';
 
-const modalTour = () =>
-  new WalkLoomEngine({
+// Destroyed after each test: a tour left running would hold the one-tour lock.
+const created: WalkLoomEngine[] = [];
+const modalTour = () => {
+  const engine = new WalkLoomEngine({
     steps: [
       { id: 'one', type: 'modal', title: 'One' },
       { id: 'two', type: 'modal', title: 'Two' },
     ],
     behavior: { scrollBehavior: 'none' },
   });
+  created.push(engine);
+  return engine;
+};
 
 /** A plugin that records the events it sees, by name. */
 function recorder(seen: string[]): PluginAttach {
@@ -22,6 +27,7 @@ function recorder(seen: string[]): PluginAttach {
 }
 
 afterEach(() => {
+  for (const e of created.splice(0)) e.destroy();
   setAITargetResolver(null);
   document.body.innerHTML = '';
 });

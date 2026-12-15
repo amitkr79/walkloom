@@ -383,6 +383,11 @@ export interface BehaviorConfig extends StepBehaviorOptions {
   targetTimeout?: number;
   targetRetryInterval?: number;
   /**
+   * `'queue'` (default): a tour started while another is running waits and
+   * starts when that one ends. `'parallel'`: run alongside other tours.
+   */
+  concurrency?: 'queue' | 'parallel';
+  /**
    * Replace the default keys per action, e.g. `{ next: ['ArrowRight', 'n'], close: ['Escape', 'Shift+Q'] }`.
    * Modifiers: `Ctrl`, `Alt`, `Shift`, `Meta`. An empty array disables the action.
    */
@@ -436,6 +441,22 @@ export interface TriggerConfig {
   intent?: IntentConfig | IntentSignal;
   /** When several tours want to start at once, the highest priority wins (default 0). */
   priority?: number;
+  /**
+   * Where show counts, cooldowns and the enabled flag live. Default: localStorage,
+   * shared by everyone using the browser. `scope` (e.g. a user id) namespaces the
+   * keys, including intent visit counts; `storage` moves trigger state to your
+   * backend so it follows the user across devices (the trigger arms once it loads).
+   */
+  state?: {
+    scope?: string;
+    storage?: TriggerStateStorage;
+  };
+}
+
+/** Sync or async key/value store for trigger state (see `TriggerConfig.state`). */
+export interface TriggerStateStorage {
+  get(key: string): string | null | Promise<string | null>;
+  set(key: string, value: string): void | Promise<void>;
 }
 
 export type RoutePattern = string | RegExp;

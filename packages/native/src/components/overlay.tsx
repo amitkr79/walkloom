@@ -8,6 +8,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { View, TouchableOpacity } from 'react-native';
 import type { WalkLoomEngine, PlatformRect } from '@walkloom/core';
+import { measureTarget } from '../measure';
+import { useOptionalNativeContext } from '../provider';
 
 export interface TourOverlayProps {
   engine: WalkLoomEngine;
@@ -15,10 +17,6 @@ export interface TourOverlayProps {
   opacity?: number;
   children?: ReactNode;
   onPress?: () => void;
-}
-
-interface MeasurableView {
-  measureInWindow(cb: (x: number, y: number, w: number, h: number) => void): void;
 }
 
 const FILL = { position: 'absolute' as const, top: 0, left: 0, right: 0, bottom: 0 };
@@ -33,20 +31,20 @@ export function TourOverlay({
   const [rect, setRect] = useState<PlatformRect | null>(null);
   const [visible, setVisible] = useState(false);
 
+  const measure = useOptionalNativeContext()?.measure;
+
   useEffect(() => {
+    let measureToken = 0;
     const unsub = engine.subscribe((state) => {
       setVisible(state.status === 'active');
-      const el = state.currentStep?.element as MeasurableView | null;
-      if (el?.measureInWindow) {
-        el.measureInWindow((x, y, w, h) => {
-          setRect({ x, y, width: w, height: h });
-        });
-      } else {
-        setRect(null);
-      }
+      const el = state.currentStep?.element;
+      const token = ++measureToken;
+      void measureTarget(el, measure).then((rect) => {
+        if (token === measureToken) setRect(rect);
+      });
     });
     return unsub;
-  }, [engine]);
+  }, [engine, measure]);
 
   if (!visible) return null;
 

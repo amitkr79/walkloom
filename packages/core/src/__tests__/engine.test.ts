@@ -458,15 +458,48 @@ describe('WalkLoomEngine', () => {
     expect(resumeSpy).toHaveBeenCalledOnce();
   });
 
-  it('clamping prevents out-of-range goTo', async () => {
-    const steps = createSteps(3);
-    engine = new WalkLoomEngine({ steps, headless: true });
+  it('reports an out-of-range goTo and stays on the current step', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const onError = vi.fn();
+    engine = new WalkLoomEngine({ steps: createSteps(3), headless: true, onError });
 
     await engine.start();
+    await engine.goTo(1);
     await engine.goTo(99);
-    expect(engine.getState().currentStepIndex).toBe(2);
-
+    expect(engine.getState().currentStepIndex).toBe(1);
     await engine.goTo(-5);
-    expect(engine.getState().currentStepIndex).toBe(0);
+    await engine.goTo(1.5);
+    expect(engine.getState().currentStepIndex).toBe(1);
+    expect(onError).toHaveBeenCalledTimes(3);
+    expect(onError.mock.calls[0]![1]).toEqual({ reason: 'step-out-of-range', index: 99 });
+    warn.mockRestore();
+  });
+
+  it('does not start (or report completion for) a tour with no steps', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const onError = vi.fn();
+    const complete = vi.fn();
+    engine = new WalkLoomEngine({ steps: [], headless: true, onError });
+    engine.on('tour:complete', complete);
+
+    await engine.start();
+    expect(engine.getState().status).toBe('idle');
+    expect(complete).not.toHaveBeenCalled();
+    expect(onError).toHaveBeenCalledWith(expect.any(Error), { reason: 'no-steps' });
+    warn.mockRestore();
+  });
+
+  it('warns about duplicate step ids', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const onError = vi.fn();
+    engine = new WalkLoomEngine({
+      steps: [{ id: 'x', title: 'A' }, { id: 'x', title: 'B' }, { title: 'C' }],
+      headless: true,
+      onError,
+    });
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onError.mock.calls[0]![1]).toEqual({ reason: 'duplicate-step-id', stepId: 'x' });
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('Duplicate step id "x"'));
+    warn.mockRestore();
   });
 });
