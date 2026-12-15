@@ -158,7 +158,8 @@ test('stays responsive on a 5,000-element page', async ({ page }) => {
     // Mutation storm while waiting for a late target: 20 bursts of 200 nodes.
     const late = new TF.WalkLoomEngine({
       headless: true,
-      behavior: { scrollBehavior: 'none', targetTimeout: 5000 },
+      // Runs alongside the visible tour above instead of queueing behind it.
+      behavior: { scrollBehavior: 'none', targetTimeout: 5000, concurrency: 'parallel' },
       steps: [{ target: 'late-target' }],
     });
     const grid = document.getElementById('grid')!;

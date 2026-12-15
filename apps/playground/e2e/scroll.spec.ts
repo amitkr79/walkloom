@@ -99,8 +99,9 @@ test('treats a target inside a collapsed section as missing, not visible', async
     await engine.start();
     return { status: engine.getState().status, errors: errors.length };
   });
-  // Skipped with an error instead of pointing at an invisible element.
-  expect(outcome).toEqual({ status: 'completed', errors: 1 });
+  // Skipped with an error instead of pointing at an invisible element. With no
+  // step shown at all, the tour then ends as errored (a second, 'no-step-shown' report).
+  expect(outcome).toEqual({ status: 'errored', errors: 2 });
 });
 
 test('hides the tooltip while its target is scrolled out of its panel', async ({ page }) => {

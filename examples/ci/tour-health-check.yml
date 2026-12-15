@@ -28,7 +28,7 @@ jobs:
       - run: npm ci
       - run: npm run build
 
-      # Playwright is an optional peer of @tourforge/cli: only the check
+      # Playwright is an optional peer of @walkloom/cli: only the check
       # command needs it, so it is installed here rather than shipped.
       - run: npx playwright install --with-deps chromium
 
@@ -40,7 +40,7 @@ jobs:
 
       - name: Check every tour target still resolves
         run: >
-          npx tourforge check
+          npx walkloom check
           --url http://localhost:4173
           tours/*.json
           --timeout 5000
@@ -50,7 +50,7 @@ jobs:
       - name: Upload report
         if: always()
         run: >
-          npx tourforge check
+          npx walkloom check
           --url http://localhost:4173
           tours/*.json
           --json > tour-report.json || true

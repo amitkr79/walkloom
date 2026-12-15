@@ -1,0 +1,89 @@
+/* Loaded as a <link> (style-src 'self'): the app ships no inline styles. */
+:root {
+  font-family: system-ui, sans-serif;
+  color-scheme: light dark;
+}
+body {
+  margin: 0;
+}
+.shell {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  min-height: 100vh;
+}
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  border-right: 1px solid #8884;
+}
+main {
+  padding: 1rem 2rem 6rem;
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+}
+.topbar,
+.row,
+.tour-menu {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.topbar > span {
+  margin-right: auto;
+}
+.row {
+  justify-content: space-between;
+}
+.card {
+  border: 1px solid #8884;
+  border-radius: 8px;
+  padding: 1rem;
+}
+.signin {
+  max-width: 360px;
+  margin: 10vh auto;
+  display: grid;
+  gap: 0.5rem;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+th,
+td {
+  text-align: left;
+  padding: 0.4rem;
+  border-bottom: 1px solid #8883;
+}
+.assistant {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.assistant input {
+  flex: 1;
+  min-width: 200px;
+}
+.consent {
+  position: fixed;
+  inset: auto 1rem 1rem auto;
+  max-width: 420px;
+  padding: 0.75rem;
+  border: 1px solid #8886;
+  border-radius: 8px;
+  background: Canvas;
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.muted {
+  opacity: 0.75;
+}
+button {
+  cursor: pointer;
+}
