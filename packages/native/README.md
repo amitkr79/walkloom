@@ -2,9 +2,17 @@
 
 # @walkloom/native
 
-React Native bindings for WalkLoom: a provider, a view-ref target registry, a headless engine wired to a native platform adapter, hooks, and basic overlay / tooltip components.
+React Native bindings for WalkLoom: a provider, a view-ref target registry, a headless engine wired to a native platform adapter, hooks, and overlay / tooltip components.
 
-> **Status: experimental.** The package is covered by mocked unit tests only (no device runs in CI). Verify on your target iOS and Android devices before shipping. See [Known limitations](#known-limitations).
+The overlay renders inside a transparent `Modal`, so it covers bottom tab bars and
+stack headers. The tooltip measures its own height before positioning, keeps clear
+of safe-area insets and the keyboard, and the spotlight re-measures its target
+until the view has actually laid out.
+
+> **Status: beta.** Unit tests cover the layout maths and measurement logic; CI has
+> no device runner. A runnable Expo harness lives in
+> [`examples/native-expo`](https://github.com/amitkr79/walkloom/tree/main/examples/native-expo) —
+> run it on your target iOS and Android devices before shipping.
 
 ## Install
 
@@ -14,6 +22,26 @@ npm install @walkloom/native
 
 Peer dependencies: `react` `^18.0.0 || ^19.0.0`, `react-native` `>=0.72.0`.
 For persistence, add a storage library such as `@react-native-async-storage/async-storage`.
+
+No native modules are required. Two optional integrations are **injected** through
+the provider rather than imported, so Metro never has to resolve them for apps
+that don't use them:
+
+| Inject                                         | Gains                                                      | Without it                        |
+| ---------------------------------------------- | ---------------------------------------------------------- | --------------------------------- |
+| `insets` from `react-native-safe-area-context` | Tooltip clears notches, Dynamic Island and home indicators | Positioned against the raw window |
+| `svg` from `react-native-svg`                  | Masked spotlight with rounded corners and a `circle` shape | Square-cornered cutout            |
+
+```tsx
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import * as Svg from 'react-native-svg';
+
+const insets = useSafeAreaInsets();
+
+<WalkLoomNativeProvider insets={insets} svg={Svg}>
+  {children}
+</WalkLoomNativeProvider>;
+```
 
 ## Quick start
 
@@ -154,9 +182,126 @@ Mount the provider above `NavigationContainer`, and render `TourOverlay` / `Tour
 
 ### Scrolling
 
-The engine scrolls targets into view with the provider's `scrollTo` when you pass one: `(view, { padding, behavior }) => void | Promise<void>`, scrolling your `ScrollView` / `FlatList` to the target. Without it, the engine leaves scrolling alone (it never applies web scrolling to native views), which is right for screens whose targets are always on screen.
+`createScrollIntoView` builds the `scrollTo` handler for you. Because each screen
+owns its own scroll view, pass it per screen as the second argument to
+`useNativeEngine` rather than on the provider:
 
-Targets are retried until `behavior.targetTimeout` (default 5000 ms, every `targetRetryInterval`), so a view that mounts just after navigation is still found. The overlay and tooltip measure targets with the provider's `measure` when given, otherwise with `measureInWindow`.
+```tsx
+const scrollRef = useRef<ScrollView>(null);
+const offset = useRef(0);
+
+const [scrollTo] = useState(() =>
+  createScrollIntoView(() => scrollRef.current, { getOffset: () => offset.current }),
+);
+
+const engine = useNativeEngine(tourConfig, { scrollTo });
+
+<ScrollView
+  ref={scrollRef}
+  onScroll={(e) => (offset.current = e.nativeEvent.contentOffset.y)}
+  scrollEventThrottle={16}
+>
+```
+
+It accepts a `ScrollView`, a `FlatList`/`SectionList` (via `scrollToOffset`) or an
+`Animated.ScrollView`. Targets already comfortably on screen are left alone.
+Tracking `getOffset` is optional but makes the final position accurate, since
+measurements are window-relative.
+
+For a list rendered with `inverted` — a chat transcript, including `GiftedChat` —
+pass `inverted: true`. Offsets run opposite to the screen axis there, so without
+it the list scrolls the wrong way:
+
+```tsx
+createScrollIntoView(() => listRef.current, { inverted: true });
+```
+
+Without any `scrollTo` the engine leaves scrolling alone — correct for screens
+whose targets are always visible.
+
+### Measurement
+
+Targets are retried until `behavior.targetTimeout` (default 5000 ms). Separately,
+each measurement is retried while the view reports a 0×0 rect, which is what a
+freshly navigated or just-mounted view does on its first frame — without this the
+spotlight parks itself in the top-left corner. The overlay also re-measures on
+layout, so rotation and split-screen stay correct.
+
+Use the provider's `measure` for custom or nested layouts; otherwise the view's own
+`measureInWindow` is used.
+
+### Theming
+
+The default matches the web SDK: ink primary, zinc neutrals, hairline border, soft
+layered shadow. Override per field:
+
+```tsx
+<WalkLoomNativeProvider theme={{ primary: '#2563eb', radius: 20 }}>
+```
+
+`darkNativeTheme` is exported for dark mode. For full control, pass
+`renderContent` to `TourTooltip` — it receives the resolved theme alongside the
+step data.
+
+### Overlay options
+
+```tsx
+<TourOverlay
+  engine={engine}
+  shape="circle" // round cutout, for avatars and FABs
+  radius={16} // corner radius when shape is 'rect'
+  padding={8} // gap between the target and the cutout
+  duration={220} // fade, honouring Reduce Motion
+  dismissOnBack // Android back dismisses the tour (default true)
+  onPress={() => void tour.skip()}
+>
+  <TourTooltip engine={engine} />
+</TourOverlay>
+```
+
+Render `TourTooltip` as a child of `TourOverlay` so it goes inside the same
+`Modal`; rendering it as a sibling puts it behind the dim.
+
+### Steps inside your own Modal or bottom sheet
+
+Two React Native modals are **separate native windows with no defined z-order
+between them**. The default `hostMode="modal"` is what lets the overlay cover a
+tab bar or header — but it means that for a step whose target lives inside your
+own `Modal`, `RBSheet`, picker or image viewer, a second modal would land
+unpredictably (and on iOS, presenting over an already-presented modal can fail).
+
+Use `hostMode="inline"` there. The overlay then renders into the normal view tree
+and measures its host's window offset, so the cutout still lands on the target:
+
+```tsx
+<Modal visible={open}>
+  <View style={sheetStyles}>
+    <View ref={confirmRef}>…</View>
+
+    {/* No Modal of its own: mount inside the sheet's content view. */}
+    <TourOverlay engine={engine} hostMode="inline">
+      <TourTooltip engine={engine} />
+    </TourOverlay>
+  </View>
+</Modal>
+```
+
+`hostMode="auto"` picks for you, from a flag on the provider:
+
+```tsx
+<WalkLoomNativeProvider modalOpen={sheetOpen}>
+  …
+<TourOverlay engine={engine} hostMode="auto" />
+```
+
+| `hostMode`        | Mounts in                                | Use for                                      |
+| ----------------- | ---------------------------------------- | -------------------------------------------- |
+| `modal` (default) | A transparent `Modal`                    | Normal screens — covers tab bars and headers |
+| `inline`          | The normal view tree                     | Targets inside your own Modal or sheet       |
+| `auto`            | `inline` while `modalOpen`, else `modal` | Screens that do both                         |
+
+Inline mode fills its parent, so mount it as a direct child of the sheet's content
+view. It cannot dim anything outside that view.
 
 ### Analytics and errors
 
@@ -177,8 +322,17 @@ The package's own tests run under Vitest with `react-native` mocked. In Jest wit
 
 ## Known limitations
 
-- Not verified on devices; `TourOverlay` and `TourTooltip` are deliberately simple (fixed tooltip height estimate, no animation, no RTL handling).
-- No built-in navigation adapter or AsyncStorage adapter; wire them as shown above.
+- **No device runs in CI.** The layout maths, measurement retry and scroll
+  resolution are unit-tested, but rendering is not. Run
+  [`examples/native-expo`](https://github.com/amitkr79/walkloom/tree/main/examples/native-expo)
+  on your own devices before shipping.
+- **No navigation adapter.** A tour whose steps live on different screens needs you
+  to drive navigation yourself between steps; the registry is not screen-scoped, so
+  two screens must not register the same target name.
+- **Inline mode can only dim its own host.** A step inside a sheet uses
+  `hostMode="inline"`, which fills the sheet — it cannot dim the screen behind it.
+- **No RTL mirroring.** Horizontal placement is computed left-to-right.
+- No AsyncStorage adapter; wire persistence as shown above.
 
 ## Documentation
 

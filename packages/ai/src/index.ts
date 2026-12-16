@@ -87,3 +87,6 @@ export { buildTourFromPrompt } from './tour-builder';
 export type { BuildTourOptions } from './tour-builder';
 // Build-time tooling (refine/multi-page/export, review workflow, provider
 // registry) lives in `@walkloom/ai/build` to keep runtime bundles small.
+
+export { redisSpendStore, kvSpendStore } from './providers/stores';
+export type { RedisLike, KVNamespaceLike } from './providers/stores';
