@@ -55,6 +55,68 @@ function interpolateTemplate(template: string, values: Record<string, string>): 
   return template.replace(/\{\{(\w+)\}\}/g, (_, k: string) => values[k] ?? k);
 }
 
+function buildContext(
+  config: StepContentConfig,
+  defaultTone: ContentContext['tone'],
+  defaultLanguage: string,
+): {
+  context: ContentContext;
+  maxTitle: number | undefined;
+  maxContent: number | undefined;
+} {
+  const budget = config.length ? LENGTH_BUDGETS[config.length] : undefined;
+  const maxTitle = config.maxTitleWords ?? budget?.title;
+  const maxContent = config.maxContentWords ?? budget?.content;
+
+  const hints: string[] = [];
+  if (config.stepTitle) hints.push(config.stepTitle);
+  if (config.format === 'markdown') {
+    hints.push('Format content using concise Markdown (bold UI labels, inline code).');
+  } else if (config.format === 'text') {
+    hints.push('Plain text only; do not use Markdown formatting.');
+  }
+  if (maxTitle || maxContent) {
+    hints.push(
+      `Length limits: title max ${maxTitle ?? 6} words, content max ${maxContent ?? 30} words.`,
+    );
+  }
+
+  const context: ContentContext = {
+    stepTitle: hints.length > 0 ? hints.join(' | ') : undefined,
+    elementDescription: config.elementDescription,
+    elementTag: config.elementTag,
+    elementText: config.elementText,
+    pageTitle: config.pageTitle,
+    pageUrl: config.pageUrl,
+    userRole: config.userRole,
+    tone: config.tone ?? defaultTone,
+    language: config.language ?? defaultLanguage,
+  };
+
+  return { context, maxTitle, maxContent };
+}
+
+function applyPostProcess(
+  raw: GeneratedContent,
+  config: StepContentConfig,
+  maxTitle: number | undefined,
+  maxContent: number | undefined,
+): GeneratedContent {
+  const title = clampWords(
+    config.format === 'text' ? stripMarkdown(raw.title) : raw.title,
+    maxTitle,
+  );
+  const content = clampWords(
+    config.format === 'text' ? stripMarkdown(raw.content) : raw.content,
+    maxContent,
+  );
+  return {
+    title,
+    content,
+    ...(raw.cta ? { cta: raw.cta } : {}),
+  };
+}
+
 export class ContentGenerator {
   private provider: AIProvider;
   private defaultTone: ContentContext['tone'];
@@ -70,49 +132,39 @@ export class ContentGenerator {
   }
 
   async generateStepContent(config: StepContentConfig): Promise<GeneratedContent> {
-    const budget = config.length ? LENGTH_BUDGETS[config.length] : undefined;
-    const maxTitle = config.maxTitleWords ?? budget?.title;
-    const maxContent = config.maxContentWords ?? budget?.content;
-
-    const hints: string[] = [];
-    if (config.stepTitle) hints.push(config.stepTitle);
-    if (config.format === 'markdown') {
-      hints.push('Format content using concise Markdown (bold UI labels, inline code).');
-    } else if (config.format === 'text') {
-      hints.push('Plain text only; do not use Markdown formatting.');
-    }
-    if (maxTitle || maxContent) {
-      hints.push(
-        `Length limits: title max ${maxTitle ?? 6} words, content max ${maxContent ?? 30} words.`,
-      );
-    }
-
-    const context: ContentContext = {
-      stepTitle: hints.length > 0 ? hints.join(' | ') : undefined,
-      elementDescription: config.elementDescription,
-      elementTag: config.elementTag,
-      elementText: config.elementText,
-      pageTitle: config.pageTitle,
-      pageUrl: config.pageUrl,
-      userRole: config.userRole,
-      tone: config.tone ?? this.defaultTone,
-      language: config.language ?? this.defaultLanguage,
-    };
-
+    const { context, maxTitle, maxContent } = buildContext(
+      config,
+      this.defaultTone,
+      this.defaultLanguage,
+    );
     const raw = await this.provider.generateContent(context);
-    const title = clampWords(
-      config.format === 'text' ? stripMarkdown(raw.title) : raw.title,
-      maxTitle,
+    return applyPostProcess(raw, config, maxTitle, maxContent);
+  }
+
+  /**
+   * Streaming variant of `generateStepContent`. `onText` receives partial text
+   * deltas while the model is running (useful for live previews in tour-builder
+   * UIs). Falls back to a non-streaming call when the provider doesn't support
+   * streaming.
+   */
+  async streamStepContent(
+    config: StepContentConfig,
+    onText: (delta: string) => void,
+  ): Promise<GeneratedContent> {
+    const { context, maxTitle, maxContent } = buildContext(
+      config,
+      this.defaultTone,
+      this.defaultLanguage,
     );
-    const content = clampWords(
-      config.format === 'text' ? stripMarkdown(raw.content) : raw.content,
-      maxContent,
-    );
-    return {
-      title,
-      content,
-      ...(raw.cta ? { cta: raw.cta } : {}),
-    };
+    if (this.provider.generateContentStream) {
+      const raw = await this.provider.generateContentStream(context, onText);
+      return applyPostProcess(raw, config, maxTitle, maxContent);
+    }
+    // Fallback: generate without streaming, fire onText once with the full content.
+    const raw = await this.provider.generateContent(context);
+    const result = applyPostProcess(raw, config, maxTitle, maxContent);
+    onText(result.content);
+    return result;
   }
 
   /**

@@ -26,6 +26,18 @@ export interface OpenAIProviderConfig extends Omit<AIProviderConfig, 'apiKey'> {
   dangerouslyAllowBrowser?: boolean;
   /** Request timeout in ms (default 60s). */
   timeout?: number;
+  /**
+   * How to request structured output.
+   * - `'strict'` (default): `json_schema` with `strict: true`. Most reliable but
+   *   requires the model to support it (gpt-4o, gpt-4.1, gpt-4o-mini and later).
+   * - `'json_object'`: `response_format: { type: 'json_object' }`. Works on older
+   *   models (gpt-3.5-turbo, many Ollama/Groq endpoints) but the schema is only
+   *   embedded as a prompt hint, not enforced by the API.
+   * - `'none'`: No `response_format` at all. Use for models that don't accept that
+   *   parameter (some Ollama and vLLM endpoints). Schema is embedded as a prompt
+   *   hint and the response is expected to be a bare JSON object.
+   */
+  structuredOutput?: 'strict' | 'json_object' | 'none';
 }
 
 interface OpenAIClient {
@@ -40,6 +52,12 @@ interface OpenAIClient {
       }>;
     };
   };
+}
+
+// Minimal shape for a streaming chunk from the OpenAI SDK.
+interface OpenAIStreamChunk {
+  choices: Array<{ delta: { content?: string | null }; finish_reason?: string | null }>;
+  usage?: { prompt_tokens?: number; completion_tokens?: number };
 }
 
 /**
@@ -101,9 +119,58 @@ function stripNulls<T>(value: T): T {
   return value;
 }
 
+/** Minimal JSON schema summary for embedding in a prompt hint. */
+function schemaHint(schema: JSONSchema): string {
+  try {
+    return JSON.stringify(schema, null, 2);
+  } catch {
+    return '';
+  }
+}
+
+function buildParams(
+  config: OpenAIProviderConfig,
+  system: string,
+  prompt: string,
+  schema: JSONSchema,
+  extra?: Record<string, unknown>,
+): Record<string, unknown> {
+  const mode = config.structuredOutput ?? 'strict';
+  const systemWithHint =
+    mode !== 'strict'
+      ? `${system}\n\nRespond with valid JSON matching this schema:\n${schemaHint(schema)}`
+      : system;
+
+  const params: Record<string, unknown> = {
+    model: config.model!,
+    max_tokens: config.maxTokens!,
+    messages: [
+      { role: 'system', content: systemWithHint },
+      { role: 'user', content: prompt },
+    ],
+    ...extra,
+  };
+
+  if (mode === 'strict') {
+    params['response_format'] = {
+      type: 'json_schema',
+      json_schema: {
+        name: 'walkloom_response',
+        strict: true,
+        schema: strictSchema(schema),
+      },
+    };
+  } else if (mode === 'json_object') {
+    params['response_format'] = { type: 'json_object' };
+  }
+
+  return params;
+}
+
 /**
- * OpenAI provider using JSON-schema structured outputs (`strict: true`).
- * Refuses direct browser calls without a proxy `baseUrl`.
+ * OpenAI provider. Defaults to strict JSON-schema structured outputs.
+ * Set `structuredOutput: 'json_object'` or `'none'` for compatibility with
+ * older models, Groq, Ollama, vLLM and other OpenAI-compatible endpoints.
  */
 export class OpenAIProvider extends StructuredProvider {
   readonly name = 'openai';
@@ -112,27 +179,21 @@ export class OpenAIProvider extends StructuredProvider {
 
   constructor(config: OpenAIProviderConfig = {}) {
     super();
-    this.config = { model: DEFAULT_MODEL, maxTokens: 4_096, timeout: 60_000, ...config };
+    this.config = {
+      model: DEFAULT_MODEL,
+      maxTokens: 4_096,
+      timeout: 60_000,
+      structuredOutput: 'strict',
+      ...config,
+    };
   }
 
   protected async ask<T>(system: string, prompt: string, schema: JSONSchema): Promise<T> {
     const client = await this.getClient();
-    const completion = await client.chat.completions.create({
-      model: this.config.model!,
-      max_tokens: this.config.maxTokens!,
-      messages: [
-        { role: 'system', content: system },
-        { role: 'user', content: prompt },
-      ],
-      response_format: {
-        type: 'json_schema',
-        json_schema: {
-          name: 'walkloom_response',
-          strict: true,
-          schema: strictSchema(schema),
-        },
-      },
-    });
+    const mode = this.config.structuredOutput ?? 'strict';
+    const completion = await client.chat.completions.create(
+      buildParams(this.config, system, prompt, schema),
+    );
 
     this.track(
       completion.usage?.prompt_tokens ?? 0,
@@ -147,7 +208,56 @@ export class OpenAIProvider extends StructuredProvider {
       throw new AIResponseError('Response hit max_tokens before completing; raise `maxTokens`.');
     }
 
-    return stripNulls(parseJSON<T>(choice.message.content ?? undefined));
+    const parsed = parseJSON<T>(choice.message.content ?? undefined);
+    return mode === 'strict' ? stripNulls(parsed) : parsed;
+  }
+
+  protected async askStream(
+    system: string,
+    prompt: string,
+    schema: JSONSchema,
+    onText: (delta: string) => void,
+  ): Promise<string> {
+    const client = await this.getClient();
+    const streamClient = client as unknown as {
+      chat: {
+        completions: {
+          create(
+            params: Record<string, unknown>,
+          ): Promise<
+            AsyncIterable<OpenAIStreamChunk> & {
+              finalUsage?: () => Promise<{ prompt_tokens?: number; completion_tokens?: number }>;
+            }
+          >;
+        };
+      };
+    };
+
+    const stream = await streamClient.chat.completions.create(
+      buildParams(this.config, system, prompt, schema, {
+        stream: true,
+        stream_options: { include_usage: true },
+      }),
+    );
+
+    let text = '';
+    let inputTokens = 0;
+    let outputTokens = 0;
+
+    for await (const chunk of stream) {
+      const delta = chunk.choices[0]?.delta?.content;
+      if (delta) {
+        onText(delta);
+        text += delta;
+      }
+      if (chunk.usage) {
+        inputTokens = chunk.usage.prompt_tokens ?? 0;
+        outputTokens = chunk.usage.completion_tokens ?? 0;
+      }
+    }
+
+    this.track(inputTokens, outputTokens, this.config.pricing ?? PRICING[this.config.model!]);
+    return text;
   }
 
   private getClient(): Promise<OpenAIClient> {
