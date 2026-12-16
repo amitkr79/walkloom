@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
+import { Link } from 'expo-router';
 import {
   ScrollView,
   Text,
@@ -100,6 +101,14 @@ export default function Home() {
             {tour.isActive ? 'Tour running…' : 'Start the tour'}
           </Text>
         </TouchableOpacity>
+
+        <Link href="/sheet" asChild>
+          <TouchableOpacity style={{ alignItems: 'center', marginBottom: 24 }}>
+            <Text style={{ color: '#18181b', fontWeight: '600' }}>
+              Check a tour inside a bottom sheet →
+            </Text>
+          </TouchableOpacity>
+        </Link>
 
         <Text style={{ fontSize: 13, color: '#52525b', marginBottom: 8 }}>
           Recent bookings — step 4 targets row 15, below the fold.

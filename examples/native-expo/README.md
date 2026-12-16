@@ -30,16 +30,17 @@ linked package changes.
 
 ## What each screen checks
 
-| Screen                                 | What to look for                                                                                                             |
-| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| **Home** → _Start the tour_            | Step 1 dims the **stack header**, and the **bottom tab bar** — a plain absolutely-positioned overlay could not cover either. |
-| Home, step 2                           | A **circular** cutout around the avatar (`shape="circle"`).                                                                  |
-| Home, step 3                           | Longer copy: the card **measures itself** and never runs off the bottom.                                                     |
-| Home, step 4                           | Row 15 starts **below the fold**; the tour **scrolls it into view** before showing the step.                                 |
-| **Profile** → _Start the profile tour_ | Tap the name field — the tooltip **lifts above the keyboard**.                                                               |
-| Profile, step 2                        | Press **Android back**: the tour dismisses instead of popping the screen.                                                    |
-| Any screen, rotate                     | The overlay re-measures and the cutout follows the target.                                                                   |
-| iPhone with a notch                    | The card stays clear of the **Dynamic Island** and the **home indicator**.                                                   |
+| Screen                                 | What to look for                                                                                                                                                                  |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Home** → _Start the tour_            | Step 1 dims the **stack header**, and the **bottom tab bar** — a plain absolutely-positioned overlay could not cover either.                                                      |
+| Home, step 2                           | A **circular** cutout around the avatar (`shape="circle"`).                                                                                                                       |
+| Home, step 3                           | Longer copy: the card **measures itself** and never runs off the bottom.                                                                                                          |
+| Home, step 4                           | Row 15 starts **below the fold**; the tour **scrolls it into view** before showing the step.                                                                                      |
+| **Sheet** (link on Home)               | Open the sheet, then start the tour: the dim appears **inside the sheet** with the confirm button cut out, not behind it and not as a second stacked modal (`hostMode="inline"`). |
+| **Profile** → _Start the profile tour_ | Tap the name field — the tooltip **lifts above the keyboard**.                                                                                                                    |
+| Profile, step 2                        | Press **Android back**: the tour dismisses instead of popping the screen.                                                                                                         |
+| Any screen, rotate                     | The overlay re-measures and the cutout follows the target.                                                                                                                        |
+| iPhone with a notch                    | The card stays clear of the **Dynamic Island** and the **home indicator**.                                                                                                        |
 
 ## How it's wired
 

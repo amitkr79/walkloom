@@ -208,6 +208,14 @@ It accepts a `ScrollView`, a `FlatList`/`SectionList` (via `scrollToOffset`) or 
 Tracking `getOffset` is optional but makes the final position accurate, since
 measurements are window-relative.
 
+For a list rendered with `inverted` — a chat transcript, including `GiftedChat` —
+pass `inverted: true`. Offsets run opposite to the screen axis there, so without
+it the list scrolls the wrong way:
+
+```tsx
+createScrollIntoView(() => listRef.current, { inverted: true });
+```
+
 Without any `scrollTo` the engine leaves scrolling alone — correct for screens
 whose targets are always visible.
 
@@ -254,6 +262,47 @@ step data.
 Render `TourTooltip` as a child of `TourOverlay` so it goes inside the same
 `Modal`; rendering it as a sibling puts it behind the dim.
 
+### Steps inside your own Modal or bottom sheet
+
+Two React Native modals are **separate native windows with no defined z-order
+between them**. The default `hostMode="modal"` is what lets the overlay cover a
+tab bar or header — but it means that for a step whose target lives inside your
+own `Modal`, `RBSheet`, picker or image viewer, a second modal would land
+unpredictably (and on iOS, presenting over an already-presented modal can fail).
+
+Use `hostMode="inline"` there. The overlay then renders into the normal view tree
+and measures its host's window offset, so the cutout still lands on the target:
+
+```tsx
+<Modal visible={open}>
+  <View style={sheetStyles}>
+    <View ref={confirmRef}>…</View>
+
+    {/* No Modal of its own: mount inside the sheet's content view. */}
+    <TourOverlay engine={engine} hostMode="inline">
+      <TourTooltip engine={engine} />
+    </TourOverlay>
+  </View>
+</Modal>
+```
+
+`hostMode="auto"` picks for you, from a flag on the provider:
+
+```tsx
+<WalkLoomNativeProvider modalOpen={sheetOpen}>
+  …
+<TourOverlay engine={engine} hostMode="auto" />
+```
+
+| `hostMode`        | Mounts in                                | Use for                                      |
+| ----------------- | ---------------------------------------- | -------------------------------------------- |
+| `modal` (default) | A transparent `Modal`                    | Normal screens — covers tab bars and headers |
+| `inline`          | The normal view tree                     | Targets inside your own Modal or sheet       |
+| `auto`            | `inline` while `modalOpen`, else `modal` | Screens that do both                         |
+
+Inline mode fills its parent, so mount it as a direct child of the sheet's content
+view. It cannot dim anything outside that view.
+
 ### Analytics and errors
 
 ```tsx
@@ -280,6 +329,8 @@ The package's own tests run under Vitest with `react-native` mocked. In Jest wit
 - **No navigation adapter.** A tour whose steps live on different screens needs you
   to drive navigation yourself between steps; the registry is not screen-scoped, so
   two screens must not register the same target name.
+- **Inline mode can only dim its own host.** A step inside a sheet uses
+  `hostMode="inline"`, which fills the sheet — it cannot dim the screen behind it.
 - **No RTL mirroring.** Horizontal placement is computed left-to-right.
 - No AsyncStorage adapter; wire persistence as shown above.
 

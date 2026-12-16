@@ -10,6 +10,7 @@ vi.mock('react-native', () => import('../__mocks__/react-native'));
 
 import { computeTooltipPosition } from '../components/tooltip';
 import { measureTargetWithRetry, isUsableRect } from '../measure';
+import { createScrollIntoView } from '../scroll';
 import type { PlatformRect } from '@walkloom/core';
 
 const SCREEN = { width: 375, height: 812 };
@@ -180,5 +181,94 @@ describe('measureTargetWithRetry', () => {
     const rect = await measureTargetWithRetry({}, measure, { delayMs: 1 });
     expect(measure).toHaveBeenCalledTimes(1);
     expect(rect).toEqual({ x: 1, y: 2, width: 3, height: 4 });
+  });
+});
+
+describe('createScrollIntoView', () => {
+  /** A ScrollView-like ref that records what it was told to scroll to. */
+  function fakeScrollView() {
+    const calls: Array<{ y?: number; animated?: boolean }> = [];
+    return {
+      calls,
+      current: { scrollTo: (o: { y?: number; animated?: boolean }) => calls.push(o) },
+    };
+  }
+
+  /** A view that measures at a fixed window position. */
+  const viewAt = (y: number, height = 44) => ({
+    measureInWindow(cb: (x: number, y: number, w: number, h: number) => void) {
+      cb(20, y, 200, height);
+    },
+  });
+
+  it('leaves a target that is already comfortably on screen alone', async () => {
+    const sv = fakeScrollView();
+    const scroll = createScrollIntoView(() => sv.current, { padding: 120 });
+    await scroll(viewAt(400));
+    expect(sv.calls).toEqual([]);
+  });
+
+  it('scrolls down to reach a target below the fold', async () => {
+    const sv = fakeScrollView();
+    const scroll = createScrollIntoView(() => sv.current, {
+      padding: 120,
+      getOffset: () => 500,
+    });
+    // y 760 is within `padding` of the bottom, so it needs to move up.
+    await scroll(viewAt(760));
+    // current 500 + (760 - 120)
+    expect(sv.calls[0]?.y).toBe(1140);
+  });
+
+  it('scrolls the opposite way on an inverted list', async () => {
+    const normal = fakeScrollView();
+    const inverted = fakeScrollView();
+
+    await createScrollIntoView(() => normal.current, {
+      padding: 120,
+      getOffset: () => 500,
+    })(viewAt(760));
+
+    await createScrollIntoView(() => inverted.current, {
+      padding: 120,
+      getOffset: () => 500,
+      inverted: true,
+    })(viewAt(760));
+
+    // Same on-screen correction, opposite offset change: 500+640 vs 500-640.
+    expect(normal.calls[0]?.y).toBe(1140);
+    expect(inverted.calls[0]?.y).toBe(0); // clamped at 0 from 500 - 640
+  });
+
+  it('never scrolls to a negative offset', async () => {
+    const sv = fakeScrollView();
+    const scroll = createScrollIntoView(() => sv.current, {
+      padding: 120,
+      getOffset: () => 10,
+      inverted: true,
+    });
+    await scroll(viewAt(700));
+    expect(sv.calls[0]?.y).toBeGreaterThanOrEqual(0);
+  });
+
+  it('drives a FlatList through scrollToOffset', async () => {
+    const offsets: Array<{ offset: number; animated?: boolean }> = [];
+    const list = { scrollToOffset: (o: { offset: number; animated?: boolean }) => offsets.push(o) };
+    const scroll = createScrollIntoView(() => list, { padding: 120, getOffset: () => 0 });
+
+    await scroll(viewAt(760));
+    expect(offsets[0]?.offset).toBe(640);
+  });
+
+  it('does nothing when the scroll source is not mounted', async () => {
+    const scroll = createScrollIntoView(() => null);
+    await expect(scroll(viewAt(760))).resolves.toBeUndefined();
+  });
+
+  it('honours an instant scroll request', async () => {
+    const sv = fakeScrollView();
+    const scroll = createScrollIntoView(() => sv.current, { padding: 120, getOffset: () => 0 });
+    await scroll(viewAt(760), { behavior: 'instant' });
+    expect(sv.calls[0]?.animated).toBe(false);
   });
 });

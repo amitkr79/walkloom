@@ -21,6 +21,7 @@ interface WalkLoomNativeContextValue {
   theme: NativeTheme;
   insets: TooltipInsets;
   svg: SvgModule | null;
+  modalOpen: boolean;
   engines: Map<string, WalkLoomEngine>;
   registerEngine(id: string, engine: WalkLoomEngine): void;
   unregisterEngine(id: string, engine: WalkLoomEngine): void;
@@ -50,6 +51,15 @@ export interface WalkLoomNativeProviderProps {
    * Without it the cutout falls back to square corners.
    */
   svg?: SvgModule | null;
+  /**
+   * Whether the app currently has its own `Modal` or bottom sheet open.
+   *
+   * Two React Native modals are separate native windows with no defined
+   * z-order between them, so a `TourOverlay` with `hostMode="auto"` reads this
+   * and renders inline instead of presenting a second modal. Set it from
+   * whatever state opens your sheet.
+   */
+  modalOpen?: boolean;
 }
 
 export function WalkLoomNativeProvider({
@@ -59,6 +69,7 @@ export function WalkLoomNativeProvider({
   theme,
   insets,
   svg = null,
+  modalOpen = false,
 }: WalkLoomNativeProviderProps) {
   const [registry] = useState(() => new ViewRegistry());
   const [engines] = useState(() => new Map<string, WalkLoomEngine>());
@@ -80,6 +91,7 @@ export function WalkLoomNativeProvider({
       theme: mergedTheme,
       insets: mergedInsets,
       svg,
+      modalOpen,
       engines,
       registerEngine(id, engine) {
         engines.set(id, engine);
@@ -88,7 +100,7 @@ export function WalkLoomNativeProvider({
         if (engines.get(id) === engine) engines.delete(id);
       },
     }),
-    [registry, engines, measure, scrollTo, mergedTheme, mergedInsets, svg],
+    [registry, engines, measure, scrollTo, mergedTheme, mergedInsets, svg, modalOpen],
   );
   return <WalkLoomNativeContext.Provider value={value}>{children}</WalkLoomNativeContext.Provider>;
 }
