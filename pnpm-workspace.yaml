@@ -3,3 +3,7 @@ packages:
   - "apps/*"
   - "!apps/docs"
   - "examples/*"
+  # Standalone Expo app: kept out of the workspace so CI's frozen-lockfile
+  # install doesn't have to resolve the whole Expo/React Native dependency
+  # tree. Install it on its own with `npm install` inside the directory.
+  - "!examples/native-expo"

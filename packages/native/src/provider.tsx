@@ -10,11 +10,17 @@ import {
 import { WalkLoomEngine, type WalkLoomConfig } from '@walkloom/core';
 import { ViewRegistry } from './registry';
 import { createNativePlatform, type NativeMeasureFn, type NativeScrollFn } from './platform';
+import { defaultNativeTheme, type NativeTheme } from './theme';
+import type { SvgModule } from './components/spotlight';
+import type { TooltipInsets } from './components/tooltip';
 
 interface WalkLoomNativeContextValue {
   registry: ViewRegistry;
   measure?: NativeMeasureFn;
   scrollTo?: NativeScrollFn;
+  theme: NativeTheme;
+  insets: TooltipInsets;
+  svg: SvgModule | null;
   engines: Map<string, WalkLoomEngine>;
   registerEngine(id: string, engine: WalkLoomEngine): void;
   unregisterEngine(id: string, engine: WalkLoomEngine): void;
@@ -24,24 +30,56 @@ const WalkLoomNativeContext = /* @__PURE__ */ createContext<WalkLoomNativeContex
   null,
 );
 
+const NO_INSETS: TooltipInsets = { top: 0, bottom: 0, left: 0, right: 0 };
+
 export interface WalkLoomNativeProviderProps {
   children: ReactNode;
   measure?: NativeMeasureFn;
   scrollTo?: NativeScrollFn;
+  /** Overrides for the default ink/zinc theme. */
+  theme?: Partial<NativeTheme>;
+  /**
+   * Safe-area insets, so the tooltip clears notches and home indicators. Pass
+   * `useSafeAreaInsets()` from `react-native-safe-area-context`; it is injected
+   * rather than imported so this package needs no native dependency.
+   */
+  insets?: Partial<TooltipInsets>;
+  /**
+   * `react-native-svg`, enabling a properly masked spotlight with rounded
+   * corners. Pass the module: `import * as Svg from 'react-native-svg'`.
+   * Without it the cutout falls back to square corners.
+   */
+  svg?: SvgModule | null;
 }
 
 export function WalkLoomNativeProvider({
   children,
   measure,
   scrollTo,
+  theme,
+  insets,
+  svg = null,
 }: WalkLoomNativeProviderProps) {
   const [registry] = useState(() => new ViewRegistry());
   const [engines] = useState(() => new Map<string, WalkLoomEngine>());
+
+  const mergedTheme = useMemo<NativeTheme>(
+    () => (theme ? { ...defaultNativeTheme, ...theme } : defaultNativeTheme),
+    [theme],
+  );
+  const mergedInsets = useMemo<TooltipInsets>(
+    () => (insets ? { ...NO_INSETS, ...insets } : NO_INSETS),
+    [insets],
+  );
+
   const value = useMemo<WalkLoomNativeContextValue>(
     () => ({
       registry,
       measure,
       scrollTo,
+      theme: mergedTheme,
+      insets: mergedInsets,
+      svg,
       engines,
       registerEngine(id, engine) {
         engines.set(id, engine);
@@ -50,7 +88,7 @@ export function WalkLoomNativeProvider({
         if (engines.get(id) === engine) engines.delete(id);
       },
     }),
-    [registry, engines, measure, scrollTo],
+    [registry, engines, measure, scrollTo, mergedTheme, mergedInsets, svg],
   );
   return <WalkLoomNativeContext.Provider value={value}>{children}</WalkLoomNativeContext.Provider>;
 }
@@ -70,6 +108,17 @@ export function useWalkLoomNativeContext(): WalkLoomNativeContextValue {
 
 const destroyedEngines = new WeakSet<WalkLoomEngine>();
 
+export interface UseNativeEngineOptions {
+  /**
+   * Scroll handler for this screen, overriding the provider's. Each screen
+   * owns its own ScrollView or FlatList, so the provider usually can't supply
+   * one. Build it with {@link createScrollIntoView}.
+   */
+  scrollTo?: NativeScrollFn;
+  /** Measure override for this screen (custom or nested layouts). */
+  measure?: NativeMeasureFn;
+}
+
 /**
  * Creates a headless WalkLoomEngine wired to the native platform adapter.
  * The engine is `headless: true` and uses the view-ref registry for target
@@ -77,17 +126,46 @@ const destroyedEngines = new WeakSet<WalkLoomEngine>();
  */
 export function useNativeEngine(
   config: Omit<WalkLoomConfig, 'headless' | 'platform'>,
+  options: UseNativeEngineOptions = {},
 ): WalkLoomEngine {
-  const { registry, measure, scrollTo, registerEngine, unregisterEngine } =
-    useWalkLoomNativeContext();
+  const {
+    registry,
+    measure: ctxMeasure,
+    scrollTo: ctxScrollTo,
+    registerEngine,
+    unregisterEngine,
+  } = useWalkLoomNativeContext();
+
   const configRef = useRef(config);
   configRef.current = config;
+  // Read through a ref so a new inline handler each render doesn't rebuild
+  // the engine and restart the tour.
+  const optionsRef = useRef(options);
+  optionsRef.current = options;
+
+  // Presence is fixed when the engine is built, but the body reads through the
+  // ref, so a handler recreated on a later render is still honoured. Leaving
+  // `measure` undefined is meaningful: it selects the view's own
+  // `measureInWindow`.
+  const hasMeasure = (options.measure ?? ctxMeasure) != null;
+  const hasScrollTo = (options.scrollTo ?? ctxScrollTo) != null;
 
   const create = () =>
     new WalkLoomEngine({
       ...configRef.current,
       headless: true,
-      platform: createNativePlatform({ registry, measure, scrollTo }),
+      platform: createNativePlatform({
+        registry,
+        measure: hasMeasure
+          ? (el) => {
+              const fn = optionsRef.current.measure ?? ctxMeasure;
+              return fn ? fn(el) : Promise.reject(new Error('[WalkLoom] no measure'));
+            }
+          : undefined,
+        scrollTo: hasScrollTo
+          ? (el, o) => (optionsRef.current.scrollTo ?? ctxScrollTo)?.(el, o)
+          : undefined,
+      }),
     });
   const [engine, setEngine] = useState(create);
 

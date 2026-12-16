@@ -12,18 +12,25 @@ export interface RedisLike {
   eval(script: string, numkeys: number, ...args: (string | number)[]): Promise<unknown>;
 }
 
-// Lua script: atomically HINCRBYFLOAT cost and HINCRBY calls, then PEXPIRE.
-// Returns [newCost (string), newCalls (integer)].
-const REDIS_SCRIPT = `
-local key = KEYS[1]
-local cost = tonumber(ARGV[1])
-local calls = tonumber(ARGV[2])
-local ttl = tonumber(ARGV[3])
-local newCost = tonumber(redis.call('HINCRBYFLOAT', key, 'cost', cost))
-local newCalls = tonumber(redis.call('HINCRBY', key, 'calls', calls))
-redis.call('PEXPIRE', key, ttl)
-return {tostring(newCost), newCalls}
-`.trim();
+/**
+ * Lua: atomically HINCRBYFLOAT cost and HINCRBY calls, then PEXPIRE.
+ * Returns [newCost (string), newCalls (integer)].
+ *
+ * Built on first use so importing this module costs nothing.
+ */
+let redisScript: string | undefined;
+function getRedisScript(): string {
+  return (redisScript ??= [
+    'local key = KEYS[1]',
+    'local cost = tonumber(ARGV[1])',
+    'local calls = tonumber(ARGV[2])',
+    'local ttl = tonumber(ARGV[3])',
+    "local newCost = tonumber(redis.call('HINCRBYFLOAT', key, 'cost', cost))",
+    "local newCalls = tonumber(redis.call('HINCRBY', key, 'calls', calls))",
+    "redis.call('PEXPIRE', key, ttl)",
+    'return {tostring(newCost), newCalls}',
+  ].join('\n'));
+}
 
 /**
  * Shared `SpendStore` backed by Redis. All increments are atomic via a Lua
@@ -46,7 +53,7 @@ export function redisSpendStore(client: RedisLike, prefix = 'walkloom:spend:'): 
   return {
     async add(key: string, delta: SpendTotals, ttlMs: number): Promise<SpendTotals> {
       const result = (await client.eval(
-        REDIS_SCRIPT,
+        getRedisScript(),
         1,
         prefix + key,
         delta.costUsd,

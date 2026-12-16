@@ -222,9 +222,7 @@ export class OpenAIProvider extends StructuredProvider {
     const streamClient = client as unknown as {
       chat: {
         completions: {
-          create(
-            params: Record<string, unknown>,
-          ): Promise<
+          create(params: Record<string, unknown>): Promise<
             AsyncIterable<OpenAIStreamChunk> & {
               finalUsage?: () => Promise<{ prompt_tokens?: number; completion_tokens?: number }>;
             }

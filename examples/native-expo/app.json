@@ -1,0 +1,23 @@
+{
+  "expo": {
+    "name": "WalkLoom Native Example",
+    "slug": "walkloom-native-example",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "walkloomexample",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "dev.walkloom.example"
+    },
+    "android": {
+      "package": "dev.walkloom.example",
+      "edgeToEdgeEnabled": true
+    },
+    "plugins": ["expo-router"],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
