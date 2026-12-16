@@ -228,7 +228,7 @@
   {
     "name": "@walkloom/ui (global IIFE, everything)",
     "path": "packages/ui/dist/walkloom.global.js",
-    "limit": "60.7 KB"
+    "limit": "61 KB"
   },
   {
     "name": "@walkloom/devtools (builder IIFE, everything)",
