@@ -54,7 +54,7 @@ export { useBackHandler } from './hooks/use-back-handler';
 
 // Components
 export { TourOverlay } from './components/overlay';
-export type { TourOverlayProps } from './components/overlay';
+export type { TourOverlayProps, OverlayHostMode } from './components/overlay';
 export { TourTooltip, computeTooltipPosition } from './components/tooltip';
 export type { TourTooltipProps, TooltipContext, TooltipInsets } from './components/tooltip';
 export { TourTarget } from './components/tour-target';

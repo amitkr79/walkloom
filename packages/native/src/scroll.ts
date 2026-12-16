@@ -43,6 +43,12 @@ export interface ScrollIntoViewOptions {
   padding?: number;
   /** Current scroll offset, if you track it. Improves accuracy. */
   getOffset?: () => number;
+  /**
+   * Set for a list rendered with `inverted` (chat transcripts, including
+   * `GiftedChat`). Offsets grow downward on an inverted list, so moving the
+   * target up the screen means increasing the offset, not decreasing it.
+   */
+  inverted?: boolean;
 }
 
 /**
@@ -50,19 +56,19 @@ export interface ScrollIntoViewOptions {
  * off-screen target into view before the step is shown.
  *
  * Measurement is in window coordinates, so the target's distance from the
- * viewport centre is added to the scroll view's current offset.
+ * desired position is applied to the scroll view's current offset.
  *
  * @example
  * ```tsx
  * const listRef = useRef<ScrollView>(null);
- * <WalkLoomNativeProvider scrollTo={createScrollIntoView(listRef)}>
+ * const engine = useNativeEngine(config, { scrollTo: createScrollIntoView(listRef) });
  * ```
  */
 export function createScrollIntoView(
   source: ScrollSource,
   options: ScrollIntoViewOptions = {},
 ): NativeScrollFn {
-  const { padding = 120, getOffset } = options;
+  const { padding = 120, getOffset, inverted = false } = options;
 
   return async (ref, scrollOptions) => {
     const scrollable = resolveScrollable(source);
@@ -81,7 +87,9 @@ export function createScrollIntoView(
     const delta = rect.y - pad;
 
     scrollable.scrollTo({
-      y: Math.max(0, current + delta),
+      // An inverted list's content axis runs opposite to the screen's, so the
+      // same on-screen correction needs the opposite offset change.
+      y: Math.max(0, inverted ? current - delta : current + delta),
       animated: scrollOptions?.behavior !== 'instant',
     });
   };

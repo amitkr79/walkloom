@@ -33,6 +33,7 @@ export default function RootLayout() {
           <Stack screenOptions={{ headerShown: true }}>
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
             <Stack.Screen name="details" options={{ title: 'Booking details' }} />
+            <Stack.Screen name="sheet" options={{ title: 'Tour inside a sheet' }} />
           </Stack>
         </TourHost>
       </SafeAreaProvider>
