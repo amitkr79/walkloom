@@ -1,5 +1,14 @@
 # @walkloom/native
 
+## 0.3.1
+
+### Patch Changes
+
+- Updated dependencies
+  - @walkloom/core@0.3.1
+  - @walkloom/ai@0.3.1
+  - @walkloom/analytics@0.3.1
+
 ## 0.3.0
 
 ### Minor Changes
