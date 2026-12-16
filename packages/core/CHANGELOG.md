@@ -1,5 +1,11 @@
 # @walkloom/core
 
+## 0.3.1
+
+### Patch Changes
+
+- Fix tooltip arrow cross-axis edge positioning, `PositionConfig` `{ x, y }` offsets and `autoPlacement`, `HotspotManager` rendering for `hotspot` steps, and `step.data` option forwarding for `slideout`, `banner`, and `beacon` steps; fix progress indicator CSS and CI size budgets.
+
 ## 0.2.0
 
 ### Minor Changes
