@@ -10,7 +10,7 @@ export type { AuthorWarning } from './lint';
  * One generator, shared by `walkloom export`, `walkloom init`, the DevTools
  * extension and the visual builder, so every surface emits identical code.
  */
-export type CodegenTarget = 'json' | 'vanilla' | 'react' | 'vue' | 'svelte';
+export type CodegenTarget = 'json' | 'vanilla' | 'react' | 'vue' | 'svelte' | 'angular';
 
 export const CODEGEN_TARGETS: readonly CodegenTarget[] = [
   'json',
@@ -18,6 +18,7 @@ export const CODEGEN_TARGETS: readonly CodegenTarget[] = [
   'react',
   'vue',
   'svelte',
+  'angular',
 ];
 
 export interface CodegenOptions {
@@ -144,6 +145,49 @@ export function generateTourCode(
         `</script>\n\n` +
         `<button type="button" on:click={() => tour.start()}>Start tour</button>\n`;
       return { code, filename: `${name}.svelte`, warnings: dedupe(warnings) };
+    }
+
+    case 'angular': {
+      const selector = id.replace(/[^a-z0-9]+/gi, '-').toLowerCase();
+      const decoratorClass = ts
+        ? `import { Component, OnInit } from '@angular/core';\n` +
+          `import { WalkLoomService } from '@walkloom/angular';\n` +
+          `${typeImport}\n` +
+          `@Component({\n` +
+          `  selector: 'app-${selector}',\n` +
+          `  template: \`<button type="button" (click)="start()">Start tour</button>\`,\n` +
+          `})\n` +
+          `export class ${name}Component implements OnInit {\n` +
+          `  readonly config: WalkLoomConfig = ${lit(ordered(config), 1)};\n\n` +
+          `  constructor(private walkloom: WalkLoomService) {}\n\n` +
+          `  ngOnInit(): void {\n` +
+          `    this.walkloom.create(this.config);\n` +
+          `  }\n\n` +
+          `  async start(): Promise<void> {\n` +
+          `    await this.walkloom.start(${stringLiteral(id)});\n` +
+          `  }\n` +
+          `}\n`
+        : `import { Component } from '@angular/core';\n` +
+          `import { WalkLoomService } from '@walkloom/angular';\n\n` +
+          `@Component({\n` +
+          `  selector: 'app-${selector}',\n` +
+          `  template: \`<button type="button" (click)="start()">Start tour</button>\`,\n` +
+          `})\n` +
+          `export class ${name}Component {\n` +
+          `  config = ${lit(ordered(config), 1)};\n\n` +
+          `  constructor(walkloom) { this.walkloom = walkloom; }\n\n` +
+          `  ngOnInit() {\n` +
+          `    this.walkloom.create(this.config);\n` +
+          `  }\n\n` +
+          `  async start() {\n` +
+          `    await this.walkloom.start(${stringLiteral(id)});\n` +
+          `  }\n` +
+          `}\n`;
+      return {
+        code: decoratorClass,
+        filename: `${name}.component.${ext}`,
+        warnings: dedupe(warnings),
+      };
     }
   }
 }

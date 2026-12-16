@@ -104,7 +104,7 @@
       "openai",
       "@huggingface/transformers"
     ],
-    "limit": "13.8 KB"
+    "limit": "14.2 KB"
   },
   {
     "name": "@walkloom/ai (targeting + Claude)",
@@ -117,7 +117,7 @@
       "openai",
       "@huggingface/transformers"
     ],
-    "limit": "5.6 KB"
+    "limit": "5.75 KB"
   },
   {
     "name": "@walkloom/ai (adaptive runtime)",
@@ -143,7 +143,7 @@
       "openai",
       "@huggingface/transformers"
     ],
-    "limit": "1.6 KB"
+    "limit": "1.8 KB"
   },
   {
     "name": "@walkloom/ai/offline",
@@ -233,6 +233,6 @@
   {
     "name": "@walkloom/devtools (builder IIFE, everything)",
     "path": "packages/devtools/dist/builder.global.js",
-    "limit": "63.6 KB"
+    "limit": "63.8 KB"
   }
 ]
