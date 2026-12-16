@@ -177,4 +177,99 @@ describe('WalkLoomUI', () => {
     await engine.start();
     expect(document.querySelector('.walkloom-tooltip')).toBeNull();
   });
+
+  it('positions tooltip arrow on the opposite edge for top and left placements', async () => {
+    const target = addTarget('a');
+    target.getBoundingClientRect = () =>
+      ({
+        x: 300,
+        y: 300,
+        left: 300,
+        top: 300,
+        right: 380,
+        bottom: 340,
+        width: 80,
+        height: 40,
+        toJSON: () => ({}),
+      }) as DOMRect;
+
+    const { engine, ui } = setup([
+      { target: 'a', title: 'Top', placement: 'top', position: { flip: false } },
+      { target: 'a', title: 'Left', placement: 'left', position: { flip: false } },
+    ]);
+    cleanup = () => {
+      ui.destroy();
+      engine.destroy();
+    };
+    await ui.init();
+    await engine.start();
+    await vi.waitFor(() => {
+      const topArrow = document.querySelector<HTMLElement>(
+        '.walkloom-tooltip:not([inert]) .walkloom-tooltip__arrow',
+      );
+      expect(topArrow?.dataset.side).toBe('bottom');
+      expect(topArrow?.style.bottom).toBe('-5px');
+      expect(topArrow?.style.top).toBe('');
+    });
+
+    await engine.next();
+
+    await vi.waitFor(() => {
+      const leftArrow = document.querySelector<HTMLElement>(
+        '.walkloom-tooltip:not([inert]) .walkloom-tooltip__arrow',
+      );
+      expect(leftArrow?.dataset.side).toBe('right');
+      expect(leftArrow?.style.right).toBe('-5px');
+      expect(leftArrow?.style.left).toBe('');
+    });
+  });
+
+  it('forwards slideout, banner, and beacon options from step.data', async () => {
+    addTarget('a');
+    const inlineHost = document.createElement('div');
+    document.body.appendChild(inlineHost);
+
+    const { engine, ui } = setup([
+      {
+        type: 'slideout',
+        title: 'Docs',
+        data: { side: 'left', width: '440px', collapsible: true, startCollapsed: true },
+      },
+      {
+        type: 'banner',
+        title: 'Inline',
+        content: 'Alert',
+        data: { position: 'inline', container: inlineHost, politeness: 'assertive' },
+      },
+      {
+        type: 'beacon',
+        target: 'a',
+        title: 'Look here',
+        data: { color: '#ef4444', size: 20, variant: 'badge', corner: 'bottom-left' },
+      },
+    ]);
+    cleanup = () => {
+      ui.destroy();
+      engine.destroy();
+    };
+    await ui.init();
+    await engine.start();
+
+    const slideout = document.querySelector<HTMLElement>('.walkloom-slideout')!;
+    expect(slideout.className).toContain('walkloom-slideout--left');
+    expect(slideout.className).toContain('walkloom-slideout--collapsed');
+    expect(slideout.style.getPropertyValue('--wl-slideout-width')).toBe('440px');
+    expect(slideout.querySelector('.walkloom-slideout__toggle')).not.toBeNull();
+
+    await engine.next();
+    const banner = inlineHost.querySelector<HTMLElement>('.walkloom-banner--inline')!;
+    expect(banner).not.toBeNull();
+    expect(banner.getAttribute('role')).toBe('alert');
+
+    await engine.next();
+    const beacon = document.querySelector<HTMLElement>('.walkloom-beacon')!;
+    expect(beacon.className).toContain('walkloom-beacon--badge');
+    expect(beacon.style.getPropertyValue('--wl-beacon-color')).toBe('#ef4444');
+    expect(beacon.style.getPropertyValue('--wl-beacon-size')).toBe('20px');
+  });
 });

@@ -565,7 +565,7 @@ export interface ComputedPosition {
   x: number;
   y: number;
   placement: Placement;
-  arrow?: { x: number; y: number };
+  arrow?: { x?: number; y?: number };
   strategy: 'absolute' | 'fixed';
   /** The target is scrolled out of its clipping container; hide the floating UI. */
   referenceHidden?: boolean;
