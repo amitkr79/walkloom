@@ -35,14 +35,14 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ WalkLoomUI }",
     "ignore": ["@walkloom/core"],
-    "limit": "30.6 KB"
+    "limit": "31.25 KB"
   },
   {
     "name": "@walkloom/ui (all)",
     "path": "packages/ui/dist/index.js",
     "import": "*",
     "ignore": ["@walkloom/core"],
-    "limit": "38 KB"
+    "limit": "38.1 KB"
   },
   {
     "name": "@walkloom/ui/shapes",
@@ -233,6 +233,6 @@
   {
     "name": "@walkloom/devtools (builder IIFE, everything)",
     "path": "packages/devtools/dist/builder.global.js",
-    "limit": "64.5 KB"
+    "limit": "65 KB"
   }
 ]

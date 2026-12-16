@@ -24,6 +24,7 @@ import {
 import { LetterboxChrome } from './components/chrome';
 import { CustomRenderer } from './components/custom';
 import { BeaconRenderer } from './components/beacon';
+import { HotspotManager } from './components/hotspot';
 import { SlideoutRenderer, type SlideoutSide } from './components/slideout';
 import { BannerManager } from './components/banner';
 import { formatStepLabel, type ProgressStyle, type StepOfFormatter } from './components/progress';
@@ -150,6 +151,7 @@ export class WalkLoomUI {
   private tooltip: TooltipRenderer | null = null;
   private modal: ModalRenderer | null = null;
   private beacon: BeaconRenderer | null = null;
+  private hotspots: HotspotManager | null = null;
   private slideout: SlideoutRenderer | null = null;
   private banners: BannerManager | null = null;
   private letterbox: LetterboxChrome | null = null;
@@ -239,6 +241,7 @@ export class WalkLoomUI {
     this.tooltip = new TooltipRenderer(this.container);
     this.modal = new ModalRenderer(this.container);
     this.beacon = new BeaconRenderer(this.container);
+    this.hotspots = new HotspotManager({ container: this.container });
     this.slideout = new SlideoutRenderer(this.container);
     this.banners = new BannerManager(this.container);
     this.letterbox = new LetterboxChrome(this.container);
@@ -375,6 +378,7 @@ export class WalkLoomUI {
     this.tooltip?.destroy();
     this.modal?.destroy();
     this.beacon?.destroy();
+    this.hotspots?.destroy();
     this.slideout?.destroy();
     this.banners?.destroy();
     this.letterbox?.destroy();
@@ -446,6 +450,7 @@ export class WalkLoomUI {
       this.modal!.setContainer(topContainer);
       this.slideout!.setContainer(topContainer);
       this.beacon!.setContainer(topContainer);
+      this.hotspots!.setContainer(topContainer);
       this.banners!.setContainer(topContainer);
       this.letterbox!.setContainer(topContainer);
       this.custom!.setContainer(topContainer);
@@ -461,6 +466,7 @@ export class WalkLoomUI {
       this.modal!.setContainer(this.container);
       this.slideout!.setContainer(this.container);
       this.beacon!.setContainer(this.container);
+      this.hotspots!.setContainer(this.container);
       this.banners!.setContainer(this.container);
       this.letterbox!.setContainer(this.container);
       this.custom!.setContainer(this.container);
@@ -504,6 +510,43 @@ export class WalkLoomUI {
       case 'slideout':
         this.renderSlideout(step);
         break;
+      case 'hotspot': {
+        if (!element) {
+          this.renderTooltip(step, anchor!);
+          break;
+        }
+        const hData = step.config.data ?? {};
+        this.hotspots!.add({
+          id: `${this.engine.getState().id}:${step.id}`,
+          target: { element },
+          title: step.config.title,
+          content: step.config.content,
+          placement: step.config.placement ?? step.config.position?.placement ?? 'top',
+          allowHTML: this.config.allowHTML,
+          sanitize: this.config.sanitize,
+          beacon: {
+            ...(hData.color ? { color: hData.color as string } : {}),
+            ...(hData.size ? { size: hData.size as number } : {}),
+            ...(hData.pulseScale ? { pulseScale: hData.pulseScale as number } : {}),
+            ...(hData.speed ? { speed: hData.speed as number } : {}),
+            ...(hData.variant ? { variant: hData.variant as 'pulse' | 'badge' } : {}),
+            ...(hData.corner
+              ? {
+                  corner: hData.corner as
+                    'top-right' | 'top-left' | 'bottom-right' | 'bottom-left' | 'center',
+                }
+              : {}),
+          },
+          onClick: () => {
+            if (hData.tooltipOnClick) {
+              this.renderTooltip(step, element);
+            } else {
+              void this.engine.next();
+            }
+          },
+        });
+        break;
+      }
       case 'beacon': {
         if (!element) {
           this.renderTooltip(step, anchor!);
@@ -862,7 +905,7 @@ export class WalkLoomUI {
       sheet,
       shapeConfig,
       shapeDecoration,
-      compact: c.type === 'hotspot',
+      compact: Boolean(c.data?.compact),
       isFirst,
       isLast,
       isRtl: this.isRtl,
@@ -1061,6 +1104,7 @@ export class WalkLoomUI {
     this.tooltip?.hide();
     this.modal?.hide();
     this.beacon?.hide();
+    this.hotspots?.clear();
     this.slideout?.hide();
     if (this.activeBannerId) {
       this.banners?.remove(this.activeBannerId);
@@ -1073,6 +1117,7 @@ export class WalkLoomUI {
       this.modal!.setContainer(this.container);
       this.slideout!.setContainer(this.container);
       this.beacon!.setContainer(this.container);
+      this.hotspots!.setContainer(this.container);
       this.banners!.setContainer(this.container);
       this.letterbox!.setContainer(this.container);
       this.custom!.setContainer(this.container);
