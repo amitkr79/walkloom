@@ -104,6 +104,11 @@ export const COMPONENT_STYLES = /* css */ `
 .walkloom-modal__media img, .walkloom-modal__media video { display: block; width: 100%; height: auto; object-fit: cover; }
 
 .walkloom-tooltip__progress { display: flex; align-items: center; gap: 5px; padding: 14px var(--wl-spacing-padding, 18px) 0; }
+.walkloom-tooltip__progress.walkloom-progress--bar { display: block; height: 4px; border-radius: 2px; background: var(--wl-color-border, #e2e8f0); overflow: hidden; gap: 0; }
+.walkloom-tooltip__progress.walkloom-progress--bar .walkloom-progress-bar__fill { height: 100%; background: var(--wl-color-primary, #4f46e5); border-radius: 2px; transition: width var(--wl-transition-duration, 200ms) var(--wl-transition-easing, ease); }
+.walkloom-tooltip__progress.walkloom-progress--fraction { display: block; font-size: var(--wl-font-size-sm, 12px); color: var(--wl-color-text-secondary, #64748b); font-variant-numeric: tabular-nums; text-align: center; }
+.walkloom-tooltip__progress.walkloom-progress--chapters { display: flex; flex-direction: column; gap: 6px; }
+.walkloom-tooltip__progress.walkloom-progress--stories { display: flex; gap: 3px; }
 .walkloom-tooltip__dot { width: 6px; height: 6px; border-radius: 999px; background: var(--wl-color-text-secondary, #52525b); opacity: .22; transition: width var(--wl-transition-duration, 220ms) var(--wl-transition-easing, ease), opacity var(--wl-transition-duration, 220ms); }
 .walkloom-tooltip__dot--completed { background: var(--wl-color-primary, #18181b); opacity: .45; }
 .walkloom-tooltip__dot--current { width: 18px; background: var(--wl-color-primary, #18181b); opacity: 1; }
@@ -288,6 +293,9 @@ export const COMPONENT_STYLES = /* css */ `
 
 /* Sub-step progress inside a single modal. */
 .walkloom-modal__progress { display: flex; justify-content: center; gap: 6px; margin-top: 20px; }
+.walkloom-modal__progress.walkloom-progress--bar { display: block; height: 4px; border-radius: 2px; background: var(--wl-color-border, #e2e8f0); overflow: hidden; gap: 0; }
+.walkloom-modal__progress.walkloom-progress--bar .walkloom-progress-bar__fill { height: 100%; background: var(--wl-color-primary, #4f46e5); border-radius: 2px; transition: width var(--wl-transition-duration, 200ms) var(--wl-transition-easing, ease); }
+.walkloom-modal__progress.walkloom-progress--fraction { display: block; font-size: var(--wl-font-size-sm, 13px); color: var(--wl-color-text-secondary, #64748b); font-variant-numeric: tabular-nums; text-align: center; }
 .walkloom-modal__dot { width: 6px; height: 6px; border-radius: 50%; background: var(--wl-color-border, #e2e8f0); transition: transform var(--wl-transition-duration, 200ms); }
 .walkloom-modal__dot--completed { background: var(--wl-color-primary, #4f46e5); opacity: .5; }
 .walkloom-modal__dot--current { background: var(--wl-color-primary, #4f46e5); transform: scale(1.35); }
