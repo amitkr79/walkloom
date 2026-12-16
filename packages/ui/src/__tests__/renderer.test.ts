@@ -272,4 +272,40 @@ describe('WalkLoomUI', () => {
     expect(beacon.style.getPropertyValue('--wl-beacon-color')).toBe('#ef4444');
     expect(beacon.style.getPropertyValue('--wl-beacon-size')).toBe('20px');
   });
+
+  it('renders hotspot steps with a hoverable card that advances on click', async () => {
+    addTarget('a');
+    const { engine, ui } = setup([
+      {
+        type: 'hotspot',
+        target: 'a',
+        title: 'Hotspot tip',
+        content: 'Revealed on hover/focus',
+        data: { color: '#22c55e' },
+      },
+      { type: 'modal', title: 'Next step' },
+    ]);
+    cleanup = () => {
+      ui.destroy();
+      engine.destroy();
+    };
+    await ui.init();
+    await engine.start();
+
+    expect(document.querySelector('.walkloom-tooltip')).toBeNull();
+    const beacon = document.querySelector<HTMLButtonElement>('.walkloom-beacon')!;
+    expect(beacon).not.toBeNull();
+    expect(beacon.style.getPropertyValue('--wl-beacon-color')).toBe('#22c55e');
+
+    beacon.dispatchEvent(new FocusEvent('focus'));
+    const card = document.querySelector<HTMLElement>('.walkloom-hotspot__card')!;
+    expect(card.className).toContain('walkloom-hotspot__card--visible');
+    expect(card.textContent).toContain('Hotspot tip');
+    expect(card.textContent).toContain('Revealed on hover/focus');
+
+    beacon.click();
+    await flush();
+    expect(engine.currentStep?.index).toBe(1);
+    expect(document.querySelector('.walkloom-modal__title')?.textContent).toBe('Next step');
+  });
 });
