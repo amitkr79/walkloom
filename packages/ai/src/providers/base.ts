@@ -199,4 +199,29 @@ export abstract class StructuredProvider implements AIProvider {
     if (pricing)
       this.usage.totalCost += (input * pricing.input + output * pricing.output) / 1_000_000;
   }
+
+  /**
+   * Optional streaming hook. Subclasses override this to deliver text deltas
+   * as the model produces them. Receives the same (system, prompt, schema) as
+   * ask(); calls onText with each chunk; returns the full accumulated text.
+   * Used by generateContentStream.
+   */
+  protected askStream?(
+    system: string,
+    prompt: string,
+    schema: JSONSchema,
+    onText: (delta: string) => void,
+  ): Promise<string>;
+
+  async generateContentStream(
+    context: ContentContext,
+    onText: (delta: string) => void,
+  ): Promise<GeneratedContent> {
+    if (!this.askStream) return this.generateContent(context);
+    const lines = Object.entries(context)
+      .filter(([, v]) => v !== undefined && v !== '')
+      .map(([k, v]) => `${k}: ${JSON.stringify(v)}`);
+    const raw = await this.askStream(SYSTEM.content, lines.join('\n'), SCHEMAS.content, onText);
+    return parseJSON<GeneratedContent>(raw);
+  }
 }

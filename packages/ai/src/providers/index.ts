@@ -85,6 +85,17 @@ export interface AIProvider {
 
   generateContent(context: ContentContext): Promise<GeneratedContent>;
 
+  /**
+   * Streaming variant of `generateContent`. Called by `ContentGenerator.streamStepContent`.
+   * `onText` receives partial text deltas as the model produces them (useful for
+   * showing a live preview in tour-builder UIs). Falls back to `generateContent`
+   * when the provider does not implement this method.
+   */
+  generateContentStream?(
+    context: ContentContext,
+    onText: (delta: string) => void,
+  ): Promise<GeneratedContent>;
+
   classifyUser(signals: UserSignal[]): Promise<UserClassification>;
 
   /** Optional: drafts tour steps from a plain-language request and the page DOM. */
