@@ -62,15 +62,12 @@ export class ProgressIndicator {
     this.style = normalize(options.style ?? 'dots');
     this.dotClass = options.dotClassName ?? 'walkloom-progress__dot';
     this.label = options.label ?? defaultLabel;
-    this.element = el(
-      'div',
-      options.className ?? `walkloom-progress walkloom-progress--${this.style}`,
-      {
-        role: 'progressbar',
-        'aria-label': options.ariaLabel ?? 'Tour progress',
-        'aria-valuemin': '1',
-      },
-    );
+    const base = options.className ?? 'walkloom-progress';
+    this.element = el('div', `${base} walkloom-progress--${this.style}`, {
+      role: 'progressbar',
+      'aria-label': options.ariaLabel ?? 'Tour progress',
+      'aria-valuemin': '1',
+    });
 
     if (this.style === 'bar') {
       addClass(this.element, 'walkloom-progress-bar');
