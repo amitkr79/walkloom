@@ -504,20 +504,33 @@ export class WalkLoomUI {
       case 'slideout':
         this.renderSlideout(step);
         break;
-      case 'beacon':
+      case 'beacon': {
         if (!element) {
           this.renderTooltip(step, anchor!);
           break;
         }
+        const bData = step.config.data ?? {};
         // Beacon steps wait for the user: activating the beacon reveals the tooltip.
         this.beacon!.show(element, {
           label: step.config.title,
+          ...(bData.color ? { color: bData.color as string } : {}),
+          ...(bData.size ? { size: bData.size as number } : {}),
+          ...(bData.pulseScale ? { pulseScale: bData.pulseScale as number } : {}),
+          ...(bData.speed ? { speed: bData.speed as number } : {}),
+          ...(bData.variant ? { variant: bData.variant as 'pulse' | 'badge' } : {}),
+          ...(bData.corner
+            ? {
+                corner: bData.corner as
+                  'top-right' | 'top-left' | 'bottom-right' | 'bottom-left' | 'center',
+              }
+            : {}),
           onClick: () => {
             this.beacon!.hide();
             this.renderTooltip(step, element);
           },
         });
         break;
+      }
       default:
         this.renderTooltip(step, anchor!);
     }
@@ -971,12 +984,17 @@ export class WalkLoomUI {
   private renderSlideout(step: ResolvedStep): void {
     const { isFirst, isLast } = this.navState(step);
     const c = step.config;
-    const side = c.data?.side as SlideoutSide | undefined;
+    const data = c.data ?? {};
+    const side = data.side as SlideoutSide | undefined;
     const root = this.slideout!.show({
       title: c.title,
       content: c.content,
       media: c.media,
       side,
+      width: data.width as string | undefined,
+      collapsible: data.collapsible as boolean | undefined,
+      startCollapsed: data.startCollapsed as boolean | undefined,
+      trapFocus: (data.trapFocus as boolean | undefined) ?? this.config.trapFocus,
       persistent: c.canSkip === false,
       closeLabel: this.labels.close,
       onClose: () => void this.engine.skip('close'),
@@ -1005,14 +1023,19 @@ export class WalkLoomUI {
   private renderBanner(step: ResolvedStep): void {
     const { isLast } = this.navState(step);
     const c = step.config;
+    const data = c.data ?? {};
     const id = `${this.engine.getState().id}:${step.id}`;
     this.activeBannerId = id;
     this.banners!.show({
       id,
       title: c.title,
       content: c.content,
-      icon: c.data?.icon as string | undefined,
-      position: (c.data?.position as 'top' | 'bottom' | undefined) ?? 'top',
+      icon: data.icon as string | undefined,
+      position: (data.position as 'top' | 'bottom' | 'inline' | undefined) ?? 'top',
+      container: data.container as HTMLElement | undefined,
+      autoDismiss: data.autoDismiss as number | undefined,
+      persistDismissal: data.persistDismissal as boolean | undefined,
+      politeness: data.politeness as 'polite' | 'assertive' | undefined,
       ctaLabel: isLast ? this.labels.finish : (c.nextLabel ?? this.labels.next),
       onCta: () => void this.engine.next(),
       dismissible: c.canSkip !== false,

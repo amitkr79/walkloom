@@ -1,5 +1,6 @@
 import {
   computePosition,
+  autoPlacement,
   flip,
   shift,
   offset,
@@ -12,6 +13,7 @@ import {
   type VirtualElement,
   type RootBoundary,
   type Placement as FloatingPlacement,
+  type OffsetOptions,
 } from '@floating-ui/dom';
 import type { Placement, ComputedPosition, PositionConfig } from '../types';
 
@@ -20,10 +22,10 @@ function toFloatingPlacement(p: Placement): FloatingPlacement {
   return p as FloatingPlacement;
 }
 
-function resolveOffset(off: number | { x: number; y: number } | undefined): number {
+function resolveOffset(off: number | { x: number; y: number } | undefined): OffsetOptions {
   if (off === undefined) return 12;
   if (typeof off === 'number') return off;
-  return off.y;
+  return { mainAxis: off.y, crossAxis: off.x };
 }
 
 /** Maps `PositionConfig.boundary` onto Floating UI's boundary options. */
@@ -47,8 +49,11 @@ export async function computeStepPosition(
   // ancestor, e.g. a scrolling panel, plus the viewport).
   const bounds = { padding: config.padding ?? 8, ...boundaryOptions(config) };
   const middleware = [offset(resolveOffset(config.offset))];
+  const useAuto = config.autoPlacement || config.placement === 'auto';
 
-  if (config.flip !== false) {
+  if (useAuto) {
+    middleware.push(autoPlacement(bounds));
+  } else if (config.flip !== false) {
     middleware.push(flip(bounds));
   }
 
@@ -83,7 +88,7 @@ export async function computeStepPosition(
   );
 
   const result = await computePosition(reference, floating, {
-    placement: toFloatingPlacement(config.placement ?? 'bottom'),
+    ...(useAuto ? {} : { placement: toFloatingPlacement(config.placement ?? 'bottom') }),
     strategy: config.strategy ?? 'absolute',
     middleware,
   });
@@ -95,7 +100,7 @@ export async function computeStepPosition(
     y: result.y,
     placement: result.placement as Placement,
     strategy: result.strategy,
-    arrow: arrowData ? { x: arrowData.x ?? 0, y: arrowData.y ?? 0 } : undefined,
+    arrow: arrowData ? { x: arrowData.x, y: arrowData.y } : undefined,
     referenceHidden: result.middlewareData.hide?.referenceHidden ?? false,
   };
 }
