@@ -1,5 +1,12 @@
 # @walkloom/analytics
 
+## 0.3.1
+
+### Patch Changes
+
+- Updated dependencies
+  - @walkloom/core@0.3.1
+
 ## 0.2.0
 
 ### Minor Changes
