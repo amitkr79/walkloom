@@ -1,5 +1,13 @@
 # @walkloom/devtools
 
+## 0.3.1
+
+### Patch Changes
+
+- Updated dependencies
+  - @walkloom/core@0.3.1
+  - @walkloom/ui@0.3.1
+
 ## 0.3.0
 
 ### Minor Changes

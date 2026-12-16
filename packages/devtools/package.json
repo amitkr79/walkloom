@@ -1,6 +1,6 @@
 {
   "name": "@walkloom/devtools",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Developer tools for WalkLoom — browser extension, visual editor, debugger",
   "type": "module",
   "main": "./dist/index.cjs",

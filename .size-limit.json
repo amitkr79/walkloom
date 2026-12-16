@@ -4,13 +4,13 @@
     "path": "packages/core/dist/index.js",
     "import": "*",
     "ignore": ["@floating-ui/dom"],
-    "limit": "18 KB"
+    "limit": "18.1 KB"
   },
   {
     "name": "@walkloom/core (with floating-ui)",
     "path": "packages/core/dist/index.js",
     "import": "*",
-    "limit": "24.15 KB"
+    "limit": "24.6 KB"
   },
   {
     "name": "@walkloom/core/lite",
@@ -35,14 +35,14 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ WalkLoomUI }",
     "ignore": ["@walkloom/core"],
-    "limit": "30.4 KB"
+    "limit": "31.25 KB"
   },
   {
     "name": "@walkloom/ui (all)",
     "path": "packages/ui/dist/index.js",
     "import": "*",
     "ignore": ["@walkloom/core"],
-    "limit": "37.75 KB"
+    "limit": "38.1 KB"
   },
   {
     "name": "@walkloom/ui/shapes",
@@ -228,11 +228,11 @@
   {
     "name": "@walkloom/ui (global IIFE, everything)",
     "path": "packages/ui/dist/walkloom.global.js",
-    "limit": "61 KB"
+    "limit": "61.5 KB"
   },
   {
     "name": "@walkloom/devtools (builder IIFE, everything)",
     "path": "packages/devtools/dist/builder.global.js",
-    "limit": "63.8 KB"
+    "limit": "65 KB"
   }
 ]

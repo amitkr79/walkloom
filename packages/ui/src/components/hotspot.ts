@@ -54,7 +54,7 @@ function readDismissed(key: string | undefined): Set<string> {
  * small card on hover or keyboard focus and can launch a tour on click.
  */
 export class HotspotManager {
-  private readonly container: HTMLElement;
+  private container: HTMLElement;
   private readonly options: HotspotManagerOptions;
   private readonly active = new Map<string, ActiveHotspot>();
   private readonly dismissed: Set<string>;
@@ -63,6 +63,10 @@ export class HotspotManager {
     this.options = options;
     this.container = options.container ?? document.body;
     this.dismissed = readDismissed(options.persistKey);
+  }
+
+  setContainer(container: HTMLElement): void {
+    this.container = container;
   }
 
   /** Adds a hotspot. Returns false if its target is missing or it was dismissed. */
