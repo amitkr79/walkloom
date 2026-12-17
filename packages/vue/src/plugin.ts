@@ -49,7 +49,7 @@ export function useRegistry(caller: string): WalkLoomRegistry {
     throw new Error(
       `[WalkLoom] ${caller} requires the WalkLoom plugin.\n\n` +
         '  app.use(WalkLoomPlugin)\n\n' +
-        'Docs: https://walkloom.dev/docs/vue',
+        'Docs: https://walkloom-sdk.vercel.app/docs/vue',
     );
   }
   return registry;

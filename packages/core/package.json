@@ -166,7 +166,7 @@
     "url": "https://github.com/amitkr79/walkloom",
     "directory": "packages/core"
   },
-  "homepage": "https://walkloom.dev",
+  "homepage": "https://walkloom-sdk.vercel.app",
   "bugs": {
     "url": "https://github.com/amitkr79/walkloom/issues"
   },

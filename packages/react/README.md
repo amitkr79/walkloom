@@ -198,7 +198,7 @@ export function SetupTour() {
 }
 ```
 
-Call `mp.start()` from the action that begins the tour (button, first login). See [SPA navigation](https://walkloom.dev/docs/spa-navigation) for the full coordinator API.
+Call `mp.start()` from the action that begins the tour (button, first login). See [SPA navigation](https://walkloom-sdk.vercel.app/docs/spa-navigation) for the full coordinator API.
 
 ### Testing
 
@@ -239,13 +239,13 @@ it('shows the first step', async () => {
 
 ## Documentation
 
-- React guide: https://walkloom.dev/docs/react
-- SPA and multi-page tours: https://walkloom.dev/docs/spa-navigation
-- SSR: https://walkloom.dev/docs/ssr
-- Configuration: https://walkloom.dev/docs/configuration
-- Theming and packs: https://walkloom.dev/docs/theming
-- Security (CSP, SRI, GDPR): https://walkloom.dev/docs/security
-- API reference: https://walkloom.dev/docs/api-reference
+- React guide: https://walkloom-sdk.vercel.app/docs/react
+- SPA and multi-page tours: https://walkloom-sdk.vercel.app/docs/spa-navigation
+- SSR: https://walkloom-sdk.vercel.app/docs/ssr
+- Configuration: https://walkloom-sdk.vercel.app/docs/configuration
+- Theming and packs: https://walkloom-sdk.vercel.app/docs/theming
+- Security (CSP, SRI, GDPR): https://walkloom-sdk.vercel.app/docs/security
+- API reference: https://walkloom-sdk.vercel.app/docs/api-reference
 
 ## License and source
 

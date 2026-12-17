@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://walkloom.dev/schema/tour.schema.json",
+  "$id": "https://walkloom-sdk.vercel.app/schema/tour.schema.json",
   "title": "WalkLoom tour",
   "description": "Serializable WalkLoom tour configuration. Callbacks (onStart, onShow, …) are code-only and not part of this schema.",
   "type": "object",

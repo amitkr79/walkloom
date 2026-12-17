@@ -273,13 +273,13 @@ const bundle = await translator.translateTour(tourConfig, ['de', 'fr', 'ar'], { 
 
 ## Documentation
 
-- AI navigator: https://walkloom.dev/docs/ai-navigator
-- Security: https://walkloom.dev/docs/security
-- Content management: https://walkloom.dev/docs/content-management
-- i18n: https://walkloom.dev/docs/i18n
-- CLI (`generate`, `compile`, `index`): https://walkloom.dev/docs/cli
-- Error handling: https://walkloom.dev/docs/error-handling
-- API reference: https://walkloom.dev/docs/api-reference
+- AI navigator: https://walkloom-sdk.vercel.app/docs/ai-navigator
+- Security: https://walkloom-sdk.vercel.app/docs/security
+- Content management: https://walkloom-sdk.vercel.app/docs/content-management
+- i18n: https://walkloom-sdk.vercel.app/docs/i18n
+- CLI (`generate`, `compile`, `index`): https://walkloom-sdk.vercel.app/docs/cli
+- Error handling: https://walkloom-sdk.vercel.app/docs/error-handling
+- API reference: https://walkloom-sdk.vercel.app/docs/api-reference
 
 ## Source and license
 

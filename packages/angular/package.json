@@ -65,7 +65,7 @@
     "url": "https://github.com/amitkr79/walkloom",
     "directory": "packages/angular"
   },
-  "homepage": "https://walkloom.dev",
+  "homepage": "https://walkloom-sdk.vercel.app",
   "publishConfig": {
     "access": "public"
   }

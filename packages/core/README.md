@@ -355,19 +355,19 @@ createLiteTour({
 
 ## Documentation
 
-- Getting started: https://walkloom.dev/docs/getting-started
-- Core concepts: https://walkloom.dev/docs/core-concepts
-- Configuration: https://walkloom.dev/docs/configuration
-- API reference: https://walkloom.dev/docs/api-reference
-- Async DOM and targeting: https://walkloom.dev/docs/async-dom
-- SPA navigation and multi-page: https://walkloom.dev/docs/spa-navigation
-- Content management (CMS): https://walkloom.dev/docs/content-management
-- Error handling: https://walkloom.dev/docs/error-handling
-- SSR: https://walkloom.dev/docs/ssr
-- i18n: https://walkloom.dev/docs/i18n
-- Accessibility: https://walkloom.dev/docs/accessibility
-- Security: https://walkloom.dev/docs/security
-- Architecture: https://walkloom.dev/docs/architecture
+- Getting started: https://walkloom-sdk.vercel.app/docs/getting-started
+- Core concepts: https://walkloom-sdk.vercel.app/docs/core-concepts
+- Configuration: https://walkloom-sdk.vercel.app/docs/configuration
+- API reference: https://walkloom-sdk.vercel.app/docs/api-reference
+- Async DOM and targeting: https://walkloom-sdk.vercel.app/docs/async-dom
+- SPA navigation and multi-page: https://walkloom-sdk.vercel.app/docs/spa-navigation
+- Content management (CMS): https://walkloom-sdk.vercel.app/docs/content-management
+- Error handling: https://walkloom-sdk.vercel.app/docs/error-handling
+- SSR: https://walkloom-sdk.vercel.app/docs/ssr
+- i18n: https://walkloom-sdk.vercel.app/docs/i18n
+- Accessibility: https://walkloom-sdk.vercel.app/docs/accessibility
+- Security: https://walkloom-sdk.vercel.app/docs/security
+- Architecture: https://walkloom-sdk.vercel.app/docs/architecture
 
 ## Source and license
 

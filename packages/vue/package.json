@@ -64,7 +64,7 @@
     "url": "https://github.com/amitkr79/walkloom",
     "directory": "packages/vue"
   },
-  "homepage": "https://walkloom.dev",
+  "homepage": "https://walkloom-sdk.vercel.app",
   "publishConfig": {
     "access": "public"
   }

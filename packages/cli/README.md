@@ -135,12 +135,12 @@ import { validateTourConfig, checkTours, compileToursWithReport, migrate } from 
 
 ## Documentation
 
-- CLI reference: https://walkloom.dev/docs/cli
-- Team review: https://walkloom.dev/docs/team-review
-- DevTools: https://walkloom.dev/docs/devtools
-- Voice: https://walkloom.dev/docs/voice
-- AI navigator (`index`): https://walkloom.dev/docs/ai-navigator
-- Troubleshooting: https://walkloom.dev/docs/troubleshooting
+- CLI reference: https://walkloom-sdk.vercel.app/docs/cli
+- Team review: https://walkloom-sdk.vercel.app/docs/team-review
+- DevTools: https://walkloom-sdk.vercel.app/docs/devtools
+- Voice: https://walkloom-sdk.vercel.app/docs/voice
+- AI navigator (`index`): https://walkloom-sdk.vercel.app/docs/ai-navigator
+- Troubleshooting: https://walkloom-sdk.vercel.app/docs/troubleshooting
 
 ## Source and license
 

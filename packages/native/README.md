@@ -336,10 +336,10 @@ The package's own tests run under Vitest with `react-native` mocked. In Jest wit
 
 ## Documentation
 
-- React Native guide: https://walkloom.dev/docs/native
-- Configuration: https://walkloom.dev/docs/configuration
-- Core concepts: https://walkloom.dev/docs/core-concepts
-- Error handling: https://walkloom.dev/docs/error-handling
+- React Native guide: https://walkloom-sdk.vercel.app/docs/native
+- Configuration: https://walkloom-sdk.vercel.app/docs/configuration
+- Core concepts: https://walkloom-sdk.vercel.app/docs/core-concepts
+- Error handling: https://walkloom-sdk.vercel.app/docs/error-handling
 
 ## License and source
 

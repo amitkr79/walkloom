@@ -106,7 +106,7 @@ Peer dependency: `svelte` `^4.0.0 || ^5.0.0`.
 
 Child components read the same tour with `getTourContext()`. Use the `browser` export to guard any other tour work that might run during SSR (for example in `load` functions).
 
-`router` is a `RouterAdapter`; pass it as `router` to `MultiPageCoordinator` from `@walkloom/core/multipage` for tours that span routes, then feed `getCurrentPageSteps()` into a store per page. See [SPA navigation](https://walkloom.dev/docs/spa-navigation).
+`router` is a `RouterAdapter`; pass it as `router` to `MultiPageCoordinator` from `@walkloom/core/multipage` for tours that span routes, then feed `getCurrentPageSteps()` into a store per page. See [SPA navigation](https://walkloom-sdk.vercel.app/docs/spa-navigation).
 
 ### Telemetry and derived state
 
@@ -148,12 +148,12 @@ tour.destroy();
 
 ## Documentation
 
-- Svelte guide: https://walkloom.dev/docs/svelte
-- SPA and multi-page tours: https://walkloom.dev/docs/spa-navigation
-- SSR: https://walkloom.dev/docs/ssr
-- Configuration: https://walkloom.dev/docs/configuration
-- Theming and packs: https://walkloom.dev/docs/theming
-- Security (CSP, SRI, GDPR): https://walkloom.dev/docs/security
+- Svelte guide: https://walkloom-sdk.vercel.app/docs/svelte
+- SPA and multi-page tours: https://walkloom-sdk.vercel.app/docs/spa-navigation
+- SSR: https://walkloom-sdk.vercel.app/docs/ssr
+- Configuration: https://walkloom-sdk.vercel.app/docs/configuration
+- Theming and packs: https://walkloom-sdk.vercel.app/docs/theming
+- Security (CSP, SRI, GDPR): https://walkloom-sdk.vercel.app/docs/security
 
 ## License and source
 

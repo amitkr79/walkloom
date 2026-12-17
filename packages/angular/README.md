@@ -195,7 +195,7 @@ const mp = new MultiPageCoordinator({
 });
 ```
 
-Feed `mp.getCurrentPageSteps()` into `createTour` for the current page, call `mp.markStepCompleted(stepId)` from the engine's `step:complete` event, and `mp.destroy()` with the owning component or service. Construct it only in the browser (`isPlatformBrowser(inject(PLATFORM_ID))`). See [SPA navigation](https://walkloom.dev/docs/spa-navigation).
+Feed `mp.getCurrentPageSteps()` into `createTour` for the current page, call `mp.markStepCompleted(stepId)` from the engine's `step:complete` event, and `mp.destroy()` with the owning component or service. Construct it only in the browser (`isPlatformBrowser(inject(PLATFORM_ID))`). See [SPA navigation](https://walkloom-sdk.vercel.app/docs/spa-navigation).
 
 ### Testing
 
@@ -220,12 +220,12 @@ In `TestBed`, add `provideWalkLoom({ ui: false })` to `providers`.
 
 ## Documentation
 
-- Angular guide: https://walkloom.dev/docs/angular
-- SPA and multi-page tours: https://walkloom.dev/docs/spa-navigation
-- SSR: https://walkloom.dev/docs/ssr
-- Configuration: https://walkloom.dev/docs/configuration
-- Theming and packs: https://walkloom.dev/docs/theming
-- Security (CSP, SRI, GDPR): https://walkloom.dev/docs/security
+- Angular guide: https://walkloom-sdk.vercel.app/docs/angular
+- SPA and multi-page tours: https://walkloom-sdk.vercel.app/docs/spa-navigation
+- SSR: https://walkloom-sdk.vercel.app/docs/ssr
+- Configuration: https://walkloom-sdk.vercel.app/docs/configuration
+- Theming and packs: https://walkloom-sdk.vercel.app/docs/theming
+- Security (CSP, SRI, GDPR): https://walkloom-sdk.vercel.app/docs/security
 
 ## License and source
 
