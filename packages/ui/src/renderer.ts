@@ -125,6 +125,11 @@ export interface WalkLoomUIConfig extends ContentOptions {
    * target) while a step is showing. Default false: the page stays reachable.
    */
   trapFocus?: boolean;
+  /**
+   * Hook invoked after any built-in tooltip/modal renders, letting you augment
+   * the DOM without replacing the component. A step's own `onPopoverRender` wins.
+   */
+  onPopoverRender?: (popover: HTMLElement, ctx: StepRenderContext) => void | (() => void);
 }
 
 const DEFAULT_LABELS: WalkLoomUILabels = {
@@ -159,6 +164,8 @@ export class WalkLoomUI {
   private activeBannerId: string | null = null;
   /** What focus is kept inside while `trapFocus` is on. */
   private focusRoots: HTMLElement[] = [];
+  private popoverCleanup: (() => void) | null = null;
+  private transitionLoading = false;
 
   private readonly disposers: Array<() => void> = [];
   private disposeColorSchemeListener: (() => void) | null = null;
@@ -268,6 +275,8 @@ export class WalkLoomUI {
       this.engine.on('step:action', () => {
         this.tooltip?.update({ actionPending: false, instruction: undefined });
       }),
+      this.engine.on('step:transition-pending', () => this.setTransitionLoading(true)),
+      this.engine.on('step:transition-settled', () => this.setTransitionLoading(false)),
       this.engine.on('step:nudge', () => this.tooltip?.nudge()),
       // The framework re-rendered the target: follow the new node in place.
       this.engine.on('target:changed', ({ oldElement, newElement }) => {
@@ -372,6 +381,7 @@ export class WalkLoomUI {
   }
 
   destroy(): void {
+    this.clearPopoverCleanup();
     this.lookRequest++;
     this.lookReady = null;
     for (const dispose of this.disposers.splice(0)) dispose();
@@ -906,6 +916,9 @@ export class WalkLoomUI {
       shapeConfig,
       shapeDecoration,
       compact: Boolean(c.data?.compact),
+      popoverClass: c.popoverClass,
+      showButtons: c.showButtons,
+      loading: this.transitionLoading,
       isFirst,
       isLast,
       isRtl: this.isRtl,
@@ -933,6 +946,7 @@ export class WalkLoomUI {
       addClass(root, this.resolvedPack.frame.tooltipClass);
     }
     if (opts.sheet) this.clearSheetOverlap(step.element, root);
+    this.runPopoverRender(step, root, anchor);
     this.focusRoots = step.element ? [root, step.element] : [root];
     if (demo?.autoPlay) this.toggleDemo(step);
   }
@@ -945,6 +959,9 @@ export class WalkLoomUI {
     const fields = Array.isArray(data.fields) ? (data.fields as ModalField[]) : undefined;
     const anchor = resolveModalAnchor(data.anchor);
     const positioned = data.variant === 'positioned' || (!!anchor && anchor !== 'center');
+    const panelClass = [this.resolvedPack?.frame?.modalClass, c.popoverClass]
+      .filter(Boolean)
+      .join(' ');
     return {
       positioned,
       options: {
@@ -964,7 +981,9 @@ export class WalkLoomUI {
           : {}),
         variant: positioned ? ('positioned' as const) : ('centered' as const),
         anchor,
-        panelClass: this.resolvedPack?.frame?.modalClass,
+        panelClass: panelClass || undefined,
+        showButtons: c.showButtons,
+        loading: this.transitionLoading,
         subSteps,
         subStepProgress: this.frameProgress(),
         subStepLabel: this.stepOfLabel(),
@@ -1016,7 +1035,37 @@ export class WalkLoomUI {
     // The backdrop would otherwise swallow every click, making "the page stays
     // usable" false in practice.
     this.engine.getOverlay().setPassThrough(positioned);
-    this.modal!.show(options);
+    const panel = this.modal!.show(options);
+    this.runPopoverRender(step, panel, step.anchor);
+  }
+
+  private runPopoverRender(
+    step: ResolvedStep,
+    popover: HTMLElement,
+    anchor: HTMLElement | VirtualElement | null,
+  ): void {
+    this.clearPopoverCleanup();
+    const hook = step.config.onPopoverRender ?? this.config.onPopoverRender;
+    if (!hook) return;
+    const cleanup = hook(popover, this.renderContext(step, anchor));
+    if (typeof cleanup === 'function') this.popoverCleanup = cleanup;
+  }
+
+  private clearPopoverCleanup(): void {
+    const cleanup = this.popoverCleanup;
+    this.popoverCleanup = null;
+    cleanup?.();
+  }
+
+  private setTransitionLoading(loading: boolean): void {
+    this.transitionLoading = loading;
+    const step = this.engine.currentStep;
+    if (!step) return;
+    if (this.tooltip?.getElement()) {
+      this.tooltip.update({ loading });
+    } else if (this.modal?.getElement()) {
+      this.modal.update(this.buildModalOptions(step).options);
+    }
   }
 
   /** Field values collected by the modal currently on screen. */
@@ -1092,6 +1141,8 @@ export class WalkLoomUI {
   }
 
   private hideAll(): void {
+    this.clearPopoverCleanup();
+    this.transitionLoading = false;
     this.focusRoots = [];
     this.demoStep = null;
     this.demoPlaying = false;
