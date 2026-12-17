@@ -67,6 +67,7 @@
     "url": "https://github.com/amitkr79/walkloom",
     "directory": "packages/react"
   },
+  "homepage": "https://walkloom-sdk.vercel.app",
   "publishConfig": {
     "access": "public"
   }

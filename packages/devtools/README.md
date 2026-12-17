@@ -171,11 +171,11 @@ const { code, filename } = generateTourCode(config, 'react', { typescript: true 
 
 ## Documentation
 
-- DevTools: https://walkloom.dev/docs/devtools
-- Team review: https://walkloom.dev/docs/team-review
-- CLI: https://walkloom.dev/docs/cli
-- Content management: https://walkloom.dev/docs/content-management
-- Security (CSP, SRI): https://walkloom.dev/docs/security
+- DevTools: https://walkloom-sdk.vercel.app/docs/devtools
+- Team review: https://walkloom-sdk.vercel.app/docs/team-review
+- CLI: https://walkloom-sdk.vercel.app/docs/cli
+- Content management: https://walkloom-sdk.vercel.app/docs/content-management
+- Security (CSP, SRI): https://walkloom-sdk.vercel.app/docs/security
 
 ## License and source
 

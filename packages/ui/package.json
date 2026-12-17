@@ -151,7 +151,7 @@
     "url": "https://github.com/amitkr79/walkloom",
     "directory": "packages/ui"
   },
-  "homepage": "https://walkloom.dev",
+  "homepage": "https://walkloom-sdk.vercel.app",
   "unpkg": "./dist/walkloom.global.js",
   "jsdelivr": "./dist/walkloom.global.js",
   "publishConfig": {

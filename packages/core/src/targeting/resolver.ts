@@ -320,7 +320,7 @@ export class WalkLoomTargetError extends Error {
         `  <button data-tour="${targetDescription}">...</button>\n\n` +
         `Or use a CSS selector instead:\n` +
         `  { target: { selector: '#${targetDescription}' } }\n\n` +
-        `Docs: https://walkloom.dev/docs/targeting`,
+        `Docs: https://walkloom-sdk.vercel.app/docs/targeting`,
     );
     this.name = 'WalkLoomTargetError';
   }

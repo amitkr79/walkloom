@@ -48,7 +48,7 @@ describe('ChecklistWidget extensions & 15 themes', () => {
         {
           id: 'docs-link',
           title: 'Read API docs',
-          href: 'https://walkloom.dev/docs',
+          href: 'https://walkloom-sdk.vercel.app/docs',
           target: '_blank',
         },
         { id: 'unsafe-link', title: 'Ignore bad URL', href: 'javascript:alert(1)' },

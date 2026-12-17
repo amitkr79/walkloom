@@ -70,7 +70,7 @@ export function useWalkLoomContext(): WalkLoomContextValue {
     throw new Error(
       '[WalkLoom] Tour hooks and components must be used within <WalkLoomProvider>.\n\n' +
         '  <WalkLoomProvider>\n    <App />\n  </WalkLoomProvider>\n\n' +
-        'Docs: https://walkloom.dev/docs/react',
+        'Docs: https://walkloom-sdk.vercel.app/docs/react',
     );
   }
   return ctx;

@@ -199,11 +199,11 @@ const lift = computeActivationLift(records, { alpha: 0.05 });
 
 ## Documentation
 
-- Analytics guide: https://walkloom.dev/docs/analytics
-- Security and privacy: https://walkloom.dev/docs/security
-- Best practices: https://walkloom.dev/docs/best-practices
-- API reference: https://walkloom.dev/docs/api-reference
-- Architecture: https://walkloom.dev/docs/architecture
+- Analytics guide: https://walkloom-sdk.vercel.app/docs/analytics
+- Security and privacy: https://walkloom-sdk.vercel.app/docs/security
+- Best practices: https://walkloom-sdk.vercel.app/docs/best-practices
+- API reference: https://walkloom-sdk.vercel.app/docs/api-reference
+- Architecture: https://walkloom-sdk.vercel.app/docs/architecture
 
 ## Source and license
 

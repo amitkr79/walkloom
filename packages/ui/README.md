@@ -213,13 +213,13 @@ For HTML-first pages, `defineWalkLoomElements()` registers `<walk-loom tour-id a
 
 ## Documentation
 
-- Theming, packs and shapes: https://walkloom.dev/docs/theming
-- Voice: https://walkloom.dev/docs/voice
-- AI navigator: https://walkloom.dev/docs/ai-navigator
-- Accessibility: https://walkloom.dev/docs/accessibility
-- Security (CSP, SRI, GDPR): https://walkloom.dev/docs/security
-- Configuration: https://walkloom.dev/docs/configuration
-- API reference: https://walkloom.dev/docs/api-reference
+- Theming, packs and shapes: https://walkloom-sdk.vercel.app/docs/theming
+- Voice: https://walkloom-sdk.vercel.app/docs/voice
+- AI navigator: https://walkloom-sdk.vercel.app/docs/ai-navigator
+- Accessibility: https://walkloom-sdk.vercel.app/docs/accessibility
+- Security (CSP, SRI, GDPR): https://walkloom-sdk.vercel.app/docs/security
+- Configuration: https://walkloom-sdk.vercel.app/docs/configuration
+- API reference: https://walkloom-sdk.vercel.app/docs/api-reference
 
 ## License and source
 
