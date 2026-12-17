@@ -1,6 +1,6 @@
 {
   "name": "@walkloom/ui",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Default UI components for WalkLoom product tours",
   "type": "module",
   "main": "./dist/index.cjs",
@@ -85,6 +85,26 @@
       "require": {
         "types": "./dist/assistant.d.cts",
         "default": "./dist/assistant.cjs"
+      }
+    },
+    "./hints": {
+      "import": {
+        "types": "./dist/hints.d.ts",
+        "default": "./dist/hints.js"
+      },
+      "require": {
+        "types": "./dist/hints.d.cts",
+        "default": "./dist/hints.cjs"
+      }
+    },
+    "./checklist-themes": {
+      "import": {
+        "types": "./dist/checklist-themes.d.ts",
+        "default": "./dist/checklist-themes.js"
+      },
+      "require": {
+        "types": "./dist/checklist-themes.d.cts",
+        "default": "./dist/checklist-themes.cjs"
       }
     },
     "./global": "./dist/walkloom.global.js",

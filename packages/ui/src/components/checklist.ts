@@ -1,5 +1,6 @@
 import type { WalkLoomEngine } from '@walkloom/core';
-import { addClass, el, toggleClass } from '../dom';
+import { addClass, el, setContent, toggleClass, type ContentOptions } from '../dom';
+import type { ChecklistThemeName, ChecklistThemeTokens } from '../checklist-themes';
 import { prefersReducedMotion } from '../motion/compiler';
 import { injectBaseStyles, injectChecklistStyles } from '../styles/base';
 
@@ -21,11 +22,25 @@ export interface ChecklistCompletion {
   check?: () => boolean;
 }
 
+export interface ChecklistBanner {
+  src: string;
+  alt?: string;
+  height?: string;
+}
+
 export interface ChecklistItem {
   id: string;
   title: string;
   description?: string;
   tourId?: string;
+  /** Tour engine or launcher executed when the item is clicked. */
+  tour?: WalkLoomEngine | (() => void | Promise<void>);
+  /** Navigation URL opened when the item is clicked (renders an `<a>` row). */
+  href?: string;
+  /** Link target when `href` is set (`'_self'`, `'_blank'`, etc.). */
+  target?: string;
+  /** Short badge label rendered beside the item title. */
+  badge?: string;
   /** Legacy boolean form of `state`; `true` is equivalent to `'completed'`. */
   completed?: boolean;
   state?: ChecklistItemState;
@@ -38,8 +53,24 @@ export interface ChecklistItem {
 export type ChecklistPosition =
   'bottom-right' | 'bottom-left' | 'top-right' | 'top-left' | 'inline' | 'sidebar';
 
-export interface ChecklistConfig {
+export interface ChecklistConfig extends ContentOptions {
   title?: string;
+  /** Optional subtitle below the title (supports `allowHTML` and `{{remaining}}` tokens). */
+  subtitle?: string;
+  /** Custom launcher text shown instead of `completed/total` when set (supports tokens). */
+  launcherText?: string;
+  /** Panel title shown once all tasks are finished (supports tokens). */
+  completeTitle?: string;
+  /** Panel subtitle/description shown once all tasks are finished (supports tokens). */
+  completeDescription?: string;
+  /** Launcher label shown once all tasks are finished (supports tokens). */
+  completeLauncherText?: string;
+  /** Optional image / GIF welcome banner placed inside the header (elevated in `gif-banner`). */
+  banner?: ChecklistBanner;
+  /** Built-in checklist theme name or token override object. */
+  theme?: ChecklistThemeName | (string & {}) | ChecklistThemeTokens;
+  /** Extra CSS class(es) added to the checklist root container. */
+  className?: string;
   items: ChecklistItem[];
   /**
    * `'inline'` renders in normal document flow inside the mount container;
@@ -71,6 +102,38 @@ const CIRCLE_RADIUS = 18;
 const CIRCLE_CIRCUMFERENCE = 113.09733552923255; // 2 * Math.PI * CIRCLE_RADIUS
 const CONFETTI_PIECES = 18;
 const FINISHED: ChecklistItemState[] = ['completed', 'skipped'];
+const TOKEN_RE = /\{\{(remaining|completed|total|percent)\}\}/g;
+const SAFE_URL_RE = /^(?:https?:|mailto:|tel:|\/|#)/i;
+
+function isEngine(val: ChecklistItem['tour']): val is WalkLoomEngine {
+  return !!val && typeof val === 'object' && 'start' in val && 'on' in val;
+}
+
+function isSafeHref(href: string): boolean {
+  const trimmed = href.trim();
+  return SAFE_URL_RE.test(trimmed) || !/^[a-zA-Z][\w+.-]*:/.test(trimmed);
+}
+
+function interpolate(
+  text: string,
+  metrics: { remaining: number; completed: number; total: number; percentage: number },
+): string {
+  if (!text.includes('{{')) return text;
+  return text.replace(TOKEN_RE, (_m, key: string) => {
+    switch (key) {
+      case 'remaining':
+        return String(metrics.remaining);
+      case 'completed':
+        return String(metrics.completed);
+      case 'total':
+        return String(metrics.total);
+      case 'percent':
+        return String(metrics.percentage);
+      default:
+        return '';
+    }
+  });
+}
 
 interface PersistedState {
   states?: Record<string, ChecklistItemState>;
@@ -114,6 +177,8 @@ export class ChecklistWidget {
   private celebrated = false;
   /** Restores keyboard focus across the re-render that follows an action. */
   private refocus: string | null = null;
+  /** Prevents duplicate `watch()` subscriptions for `item.tour` engines. */
+  private readonly watchedEngines = new WeakSet<WalkLoomEngine>();
 
   constructor(config: ChecklistConfig) {
     this.config = {
@@ -136,11 +201,22 @@ export class ChecklistWidget {
     // cannot rely on anything else having injected the stylesheet. Idempotent.
     injectBaseStyles(document.head, this.config.nonce);
     injectChecklistStyles(document.head, this.config.nonce);
+    this.ensureThemeStyles();
     this.mountTarget = container ?? document.body;
     this.root = this.createRoot();
     this.mountTarget.appendChild(this.root);
+    this.syncTourItems();
     this.render();
     this.startWatching();
+  }
+
+  /** Switches checklist theme at runtime without remounting. */
+  setTheme(theme: ChecklistConfig['theme']): void {
+    this.config = { ...this.config, theme };
+    this.ensureThemeStyles();
+    if (!this.root) return;
+    this.applyTheme(this.root);
+    this.render();
   }
 
   unmount(): void {
@@ -237,14 +313,28 @@ export class ChecklistWidget {
     this.items = items.map((item) => ({ ...item, state: initialState(item) }));
     this.loadPersistedState();
     this.celebrated = this.isFinished();
+    this.syncTourItems();
     this.render();
     this.startWatching();
+  }
+
+  private progressMetrics(): {
+    completed: number;
+    total: number;
+    remaining: number;
+    percentage: number;
+  } {
+    const p = this.getProgress();
+    return { ...p, remaining: Math.max(0, p.total - p.completed) };
   }
 
   getProgress(): { completed: number; total: number; percentage: number } {
     const total = this.items.length;
     // Skipped tasks count as done: the bar must be able to reach 100%.
-    const completed = this.items.filter((i) => FINISHED.includes(i.state ?? 'todo')).length;
+    let completed = 0;
+    for (const item of this.items) {
+      if (FINISHED.includes(item.state ?? 'todo')) completed++;
+    }
     return {
       completed,
       total,
@@ -264,17 +354,26 @@ export class ChecklistWidget {
    * tour the engine finishes. Returns an unsubscribe function.
    */
   watch(engine: WalkLoomEngine): () => void {
+    if (this.watchedEngines.has(engine)) return () => {};
+    this.watchedEngines.add(engine);
     const dispose = engine.on('tour:complete', () => {
       const id = engine.getState().id;
       for (const item of this.items) {
         const wanted = item.completeWhen?.tourId ?? item.tourId;
-        if (wanted === id && !FINISHED.includes(item.state ?? 'todo')) {
+        const matchesEngine = item.tour === engine || wanted === id;
+        if (matchesEngine && !FINISHED.includes(item.state ?? 'todo')) {
           this.completeItem(item.id);
         }
       }
     });
     this.engineDisposers.push(dispose);
     return dispose;
+  }
+
+  private syncTourItems(): void {
+    for (const item of this.items) {
+      if (isEngine(item.tour)) this.watch(item.tour);
+    }
   }
 
   /** Starts selector/event/predicate watchers for items that declare them. */
@@ -336,9 +435,58 @@ export class ChecklistWidget {
 
   // ─── DOM Construction ──────────────────────
 
+  private ensureThemeStyles(): void {
+    if (typeof document === 'undefined') return;
+    const theme = this.config.theme;
+    if (typeof theme !== 'string' || theme === 'default') return;
+    void import('../checklist-themes')
+      .then((m) => m.injectChecklistThemes(document.head, this.config.nonce))
+      .catch(() => {});
+  }
+
+  private applyTheme(root: HTMLElement): void {
+    const theme = this.config.theme;
+    for (const cls of [...root.classList]) {
+      if (cls.startsWith('walkloom-checklist--theme-')) root.classList.remove(cls);
+    }
+    if (!theme) {
+      root.removeAttribute('data-checklist-theme');
+      return;
+    }
+    if (typeof theme === 'string') {
+      root.setAttribute('data-checklist-theme', theme);
+      addClass(root, `walkloom-checklist--theme-${theme}`);
+      return;
+    }
+    root.setAttribute('data-checklist-theme', 'custom');
+    const vars: Array<[keyof ChecklistThemeTokens, string]> = [
+      ['bg', '--wl-cl-bg'],
+      ['text', '--wl-cl-text'],
+      ['textSecondary', '--wl-cl-muted'],
+      ['border', '--wl-cl-border'],
+      ['accent', '--wl-cl-accent'],
+      ['accentText', '--wl-cl-accent-text'],
+      ['headerBg', '--wl-cl-header-bg'],
+      ['headerText', '--wl-cl-header-text'],
+      ['cardBg', '--wl-cl-card-bg'],
+      ['shadow', '--wl-cl-shadow'],
+      ['radius', '--wl-cl-radius'],
+      ['gradientFrom', '--wl-cl-grad-from'],
+      ['gradientTo', '--wl-cl-grad-to'],
+    ];
+    for (const [prop, cssVar] of vars) {
+      const val = theme[prop];
+      if (val) root.style.setProperty(cssVar, val);
+    }
+  }
+
   private createRoot(): HTMLElement {
     const root = el('div', 'walkloom-checklist');
+    if (this.config.className) {
+      for (const cls of this.config.className.split(/\s+/).filter(Boolean)) root.classList.add(cls);
+    }
     root.setAttribute('data-position', this.config.position ?? 'bottom-right');
+    this.applyTheme(root);
     return root;
   }
 
@@ -357,8 +505,17 @@ export class ChecklistWidget {
     this.refocus = null;
 
     this.root.replaceChildren();
+    const metrics = this.progressMetrics();
+    const done = metrics.total > 0 && metrics.completed === metrics.total;
     this.root.setAttribute('data-expanded', String(this.expanded));
     this.root.setAttribute('data-minimized', String(this.minimized));
+    this.root.setAttribute('data-done', String(done));
+    toggleClass(this.root, 'walkloom-checklist--done', done);
+    this.root.style.setProperty('--wl-checklist-progress', `${metrics.percentage}%`);
+    this.root.style.setProperty('--wl-checklist-percent', String(metrics.percentage));
+    this.root.style.setProperty('--wl-checklist-completed', String(metrics.completed));
+    this.root.style.setProperty('--wl-checklist-total', String(metrics.total));
+    this.root.style.setProperty('--wl-checklist-remaining', String(metrics.remaining));
     if (this.offset) {
       this.root.style.setProperty('--wl-checklist-x', `${this.offset.x}px`);
       this.root.style.setProperty('--wl-checklist-y', `${this.offset.y}px`);
@@ -414,7 +571,9 @@ export class ChecklistWidget {
     // "Getting Started, 1/3 completed".
     btn.setAttribute('aria-expanded', String(this.expanded));
 
-    const { completed, total, percentage } = this.getProgress();
+    const metrics = this.progressMetrics();
+    const { completed, total, percentage } = metrics;
+    const done = total > 0 && completed === total;
 
     const svg = svgEl('svg', {
       viewBox: '0 0 44 44',
@@ -444,10 +603,14 @@ export class ChecklistWidget {
     );
     btn.appendChild(svg);
 
+    const rawLabel =
+      done && this.config.completeLauncherText
+        ? this.config.completeLauncherText
+        : this.config.launcherText;
     const srBefore = el('span', 'walkloom-sr-only');
-    srBefore.textContent = `${this.config.title ?? 'Checklist'}, `;
+    srBefore.textContent = `${interpolate(this.config.title ?? 'Checklist', metrics)}, `;
     const count = el('span', 'walkloom-checklist__count');
-    count.textContent = `${completed}/${total}`;
+    count.textContent = rawLabel ? interpolate(rawLabel, metrics) : `${completed}/${total}`;
     const srAfter = el('span', 'walkloom-sr-only');
     srAfter.textContent = ' completed';
     btn.append(srBefore, count, srAfter);
@@ -467,10 +630,31 @@ export class ChecklistWidget {
       'aria-label': this.config.title ?? 'Onboarding checklist',
     });
 
+    const metrics = this.progressMetrics();
+    const { completed, total, percentage } = metrics;
+    const done = total > 0 && completed === total;
+    const resolvedTitle = interpolate(
+      done && this.config.completeTitle
+        ? this.config.completeTitle
+        : (this.config.title ?? 'Getting Started'),
+      metrics,
+    );
+
     const header = el('div', 'walkloom-checklist__header');
+    if (this.config.banner?.src && isSafeHref(this.config.banner.src)) {
+      const bannerWrap = el('div', 'walkloom-checklist__banner');
+      const img = el('img', undefined, {
+        src: this.config.banner.src,
+        alt: this.config.banner.alt ?? '',
+      });
+      if (this.config.banner.height) img.style.height = this.config.banner.height;
+      bannerWrap.appendChild(img);
+      header.appendChild(bannerWrap);
+    }
+
     const titleRow = el('div', 'walkloom-checklist__title-row');
     const title = el('h3', 'walkloom-checklist__title');
-    title.textContent = this.config.title ?? 'Getting Started';
+    title.textContent = resolvedTitle;
     titleRow.appendChild(title);
 
     const actions = el('div', 'walkloom-checklist__actions');
@@ -505,8 +689,17 @@ export class ChecklistWidget {
     if (actions.childElementCount > 0) titleRow.appendChild(actions);
     header.appendChild(titleRow);
 
+    const subtitleSource =
+      done && this.config.completeDescription
+        ? this.config.completeDescription
+        : this.config.subtitle;
+    if (subtitleSource) {
+      const subtitleEl = el('div', 'walkloom-checklist__subtitle');
+      setContent(subtitleEl, interpolate(subtitleSource, metrics), this.config);
+      header.appendChild(subtitleEl);
+    }
+
     if (this.config.showProgress) {
-      const { completed, total, percentage } = this.getProgress();
       const progressInfo = el('div', 'walkloom-checklist__progress-info');
       progressInfo.textContent = `${completed} of ${total} complete`;
       header.appendChild(progressInfo);
@@ -535,8 +728,16 @@ export class ChecklistWidget {
       const badge = el('span', 'walkloom-checklist__badge', { 'aria-hidden': 'true' });
       badge.textContent = '\u{1F389}';
       const message = el('span', 'walkloom-checklist__footer-text');
-      message.textContent = this.config.completionMessage ?? 'All done!';
+      message.textContent = interpolate(
+        this.config.completeTitle ?? this.config.completionMessage ?? 'All done!',
+        metrics,
+      );
       footer.append(badge, message);
+      if (this.config.completeDescription) {
+        const desc = el('p', 'walkloom-checklist__complete-desc');
+        setContent(desc, interpolate(this.config.completeDescription, metrics), this.config);
+        footer.appendChild(desc);
+      }
       panel.appendChild(footer);
     }
 
@@ -546,9 +747,18 @@ export class ChecklistWidget {
   private buildItem(item: ChecklistItem): HTMLElement {
     const state = item.state ?? 'todo';
     const finished = FINISHED.includes(state);
-    const row = el('div', 'walkloom-checklist__item');
+    const hasLink = !finished && typeof item.href === 'string' && isSafeHref(item.href);
+    const actionable = !finished && Boolean(item.action || item.tour || hasLink);
+    const row: HTMLElement = hasLink
+      ? el('a', 'walkloom-checklist__item', {
+          href: item.href!,
+          ...(item.target ? { target: item.target } : {}),
+          ...(item.target === '_blank' ? { rel: 'noopener noreferrer' } : {}),
+        })
+      : el('div', 'walkloom-checklist__item');
     addClass(row, `walkloom-checklist__item--${state}`);
     toggleClass(row, 'walkloom-checklist__item--completed', finished);
+    toggleClass(row, 'walkloom-checklist__item--actionable', actionable);
     row.setAttribute('data-item-id', item.id);
     row.setAttribute('data-state', state);
 
@@ -572,11 +782,16 @@ export class ChecklistWidget {
       titleEl.appendChild(iconSpan);
     }
     titleEl.appendChild(document.createTextNode(item.title));
+    if (item.badge) {
+      const badgeEl = el('span', 'walkloom-checklist__item-badge');
+      badgeEl.textContent = item.badge;
+      titleEl.appendChild(badgeEl);
+    }
     content.appendChild(titleEl);
 
     if (item.description) {
       const desc = el('div', 'walkloom-checklist__item-description');
-      desc.textContent = item.description;
+      setContent(desc, item.description, this.config);
       content.appendChild(desc);
     }
 
@@ -588,21 +803,44 @@ export class ChecklistWidget {
 
     row.appendChild(content);
 
+    if (actionable) {
+      const chev = el('span', 'walkloom-checklist__item-chevron', { 'aria-hidden': 'true' });
+      chev.innerHTML =
+        '<svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M5 3l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      row.appendChild(chev);
+    }
+
     if (!finished) {
-      row.setAttribute('role', 'button');
-      row.setAttribute('tabindex', '0');
+      if (!hasLink) {
+        row.setAttribute('role', 'button');
+        row.setAttribute('tabindex', '0');
+      }
       row.dataset.key = `item-${item.id}`;
       const activate = () => {
         this.refocus = `item-${item.id}`;
         item.action?.();
-      };
-      row.addEventListener('click', activate);
-      row.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          activate();
+        if (item.tour) {
+          if (isEngine(item.tour)) {
+            this.startItem(item.id);
+            void item.tour.start();
+          } else {
+            void item.tour();
+          }
         }
-      });
+      };
+      if (hasLink) {
+        row.addEventListener('click', () => {
+          item.action?.();
+        });
+      } else {
+        row.addEventListener('click', activate);
+        row.addEventListener('keydown', (e: KeyboardEvent) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            activate();
+          }
+        });
+      }
     }
 
     return row;

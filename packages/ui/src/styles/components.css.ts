@@ -193,6 +193,17 @@ export const COMPONENT_STYLES = /* css */ `
   opacity: .5;
   cursor: not-allowed;
 }
+.walkloom-btn--loading { position: relative; pointer-events: none; gap: 6px; }
+.walkloom-btn--loading::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: walkloom-spin .7s linear infinite;
+}
+@keyframes walkloom-spin { to { transform: rotate(360deg); } }
 /* Nudge: the user did the wrong thing. */
 .walkloom-tooltip[data-nudge] { animation: walkloom-nudge 420ms cubic-bezier(.36,.07,.19,.97); }
 @keyframes walkloom-nudge {
@@ -417,8 +428,16 @@ export const COMPONENT_STYLES = /* css */ `
   transition: opacity var(--wl-transition-duration, 200ms), visibility var(--wl-transition-duration, 200ms);
 }
 .walkloom-hotspot__card--visible { opacity: 1; visibility: visible; }
+.walkloom-hotspot__card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 2px; }
 .walkloom-hotspot__card-title { font-weight: 600; margin-bottom: 2px; }
+.walkloom-hotspot__card-dismiss {
+  border: none; background: transparent; color: var(--wl-color-text-secondary, #64748b);
+  cursor: pointer; font-size: 16px; line-height: 1; padding: 0 2px; border-radius: 4px;
+}
+.walkloom-hotspot__card-dismiss:hover { color: var(--wl-color-text, #09090b); }
 .walkloom-hotspot__card-body { color: var(--wl-color-text-secondary, #64748b); }
+.walkloom-hotspot__card-actions { margin-top: 8px; display: flex; justify-content: flex-end; }
+.walkloom-hotspot__card-cta { padding: 5px 10px; font-size: 12px; }
 
 /* ─── Progress bar ────────────────────────── */
 

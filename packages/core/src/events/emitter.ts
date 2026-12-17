@@ -43,6 +43,10 @@ export interface TourEventMap {
   'step:action-timeout': { stepId: string; stepIndex: number };
   /** The user did the wrong thing; the UI should draw attention to the step. */
   'step:nudge': { stepId: string; stepIndex: number; message?: string };
+  /** An async `onBeforeStepChange` transition hook is currently awaiting completion. */
+  'step:transition-pending': { from: ResolvedStep; to: ResolvedStep };
+  /** The async `onBeforeStepChange` hook settled (`allowed` false keeps the user on `from`). */
+  'step:transition-settled': { from: ResolvedStep; to: ResolvedStep; allowed: boolean };
 
   'target:found': { stepId: string; element: HTMLElement; method: TargetMethod };
   'target:not-found': { stepId: string; config: unknown };
