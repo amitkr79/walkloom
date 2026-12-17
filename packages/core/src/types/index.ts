@@ -297,6 +297,10 @@ export interface StepConfig extends StepBehaviorOptions {
   canGoBack?: boolean;
   canSkip?: boolean;
   showProgress?: boolean;
+  /** Restrict which footer/chrome controls appear on this step (`['next', 'prev', 'close', 'skip']`). */
+  showButtons?: Array<'next' | 'prev' | 'close' | 'skip'>;
+  /** Extra CSS class(es) appended to the popover (`tooltip` or `modal`) root element. */
+  popoverClass?: string;
   nextLabel?: string;
   prevLabel?: string;
   skipLabel?: string;
@@ -341,6 +345,12 @@ export interface StepConfig extends StepBehaviorOptions {
    * A tour-wide default can be set with `WalkLoomUIConfig.render`.
    */
   render?: StepRenderer;
+  /**
+   * Hook invoked after the built-in tooltip/modal DOM is rendered, letting you
+   * augment or append custom buttons/badges without replacing the default UI.
+   * Return an optional cleanup callback run when the step hides.
+   */
+  onPopoverRender?: (popover: HTMLElement, ctx: StepRenderContext) => void | (() => void);
 
   /** Return `false` to skip this step (it continues in the travel direction). */
   onBeforeShow?: (step: ResolvedStep) => void | boolean | Promise<void | boolean>;

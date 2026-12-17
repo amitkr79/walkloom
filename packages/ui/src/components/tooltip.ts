@@ -69,6 +69,12 @@ export interface TooltipOptions extends ContentOptions {
   instruction?: string;
   /** Disables Next while the step's action has not been performed. */
   actionPending?: boolean;
+  /** Disables navigation while an async `onBeforeStepChange` transition is pending. */
+  loading?: boolean;
+  /** Extra CSS class(es) added to the tooltip root element. */
+  popoverClass?: string;
+  /** Restrict which buttons render (`['next', 'prev', 'close', 'skip']`). */
+  showButtons?: Array<'next' | 'prev' | 'close' | 'skip'>;
   /**
    * Bottom-sheet layout for narrow viewports: the card docks to the bottom
    * edge at full width instead of floating beside the target, which is what
@@ -303,6 +309,7 @@ export class TooltipRenderer {
       },
     );
     if (o.title) root.setAttribute('aria-labelledby', titleId);
+    if (o.popoverClass) addClass(root, ...o.popoverClass.split(/\s+/).filter(Boolean));
     if (o.isRtl) root.setAttribute('dir', 'rtl');
     if (o.isLast) root.setAttribute('data-last-step', 'true');
     if (o.tapNavigation) {
@@ -320,7 +327,12 @@ export class TooltipRenderer {
       });
     }
 
-    root.appendChild(closeButton('walkloom-tooltip__close', o.closeLabel ?? 'Close', o.onClose));
+    const allow = (btn: 'next' | 'prev' | 'close' | 'skip') =>
+      !o.showButtons || o.showButtons.includes(btn);
+
+    if (allow('close')) {
+      root.appendChild(closeButton('walkloom-tooltip__close', o.closeLabel ?? 'Close', o.onClose));
+    }
 
     if (o.title) {
       const header = el('div', 'walkloom-tooltip__header');
@@ -380,8 +392,10 @@ export class TooltipRenderer {
   }
 
   private buildFooter(o: TooltipOptions): HTMLElement {
+    const allow = (btn: 'next' | 'prev' | 'close' | 'skip') =>
+      !o.showButtons || o.showButtons.includes(btn);
     const footer = el('div', 'walkloom-tooltip__footer');
-    if (o.canSkip && !o.isLast) {
+    if (o.canSkip && !o.isLast && allow('skip')) {
       footer.appendChild(button('walkloom-btn walkloom-btn--ghost', o.skipLabel, o.onSkip));
     }
     if (o.demoLabel && o.onDemo) {
@@ -390,23 +404,30 @@ export class TooltipRenderer {
       );
     }
     const nav = el('div', 'walkloom-tooltip__nav');
-    if (o.canGoBack && !o.isFirst) {
-      nav.appendChild(button('walkloom-btn walkloom-btn--secondary', o.prevLabel, o.onPrev));
+    if (o.canGoBack && !o.isFirst && allow('prev')) {
+      const prevBtn = button('walkloom-btn walkloom-btn--secondary', o.prevLabel, o.onPrev);
+      if (o.loading) prevBtn.disabled = true;
+      nav.appendChild(prevBtn);
     }
     // On the last step "next" completes the tour — it must not route through skip.
-    const next = button(
-      'walkloom-btn walkloom-btn--primary',
-      o.isLast ? o.finishLabel : o.nextLabel,
-      o.onNext,
-    );
-    if (o.actionPending) {
-      // Disabled rather than hidden: the control's presence tells the user the
-      // step will continue, and `aria-disabled` keeps it announced and
-      // focusable so they can discover why.
-      next.setAttribute('aria-disabled', 'true');
-      next.disabled = true;
+    if (allow('next')) {
+      const next = button(
+        o.loading
+          ? 'walkloom-btn walkloom-btn--primary walkloom-btn--loading'
+          : 'walkloom-btn walkloom-btn--primary',
+        o.isLast ? o.finishLabel : o.nextLabel,
+        o.onNext,
+      );
+      if (o.actionPending || o.loading) {
+        // Disabled rather than hidden: the control's presence tells the user the
+        // step will continue, and `aria-disabled` keeps it announced and
+        // focusable so they can discover why.
+        next.setAttribute('aria-disabled', 'true');
+        if (o.loading) next.setAttribute('aria-busy', 'true');
+        next.disabled = true;
+      }
+      nav.appendChild(next);
     }
-    nav.appendChild(next);
     footer.appendChild(nav);
     return footer;
   }

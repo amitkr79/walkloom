@@ -12,6 +12,7 @@ export default defineConfig({
     privacy: 'src/privacy/index.ts',
     lazy: 'src/lazy/index.ts',
     lite: 'src/lite/index.ts',
+    headless: 'src/headless.ts',
   },
   format: ['esm', 'cjs'],
   dts: true,

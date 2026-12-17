@@ -19,6 +19,12 @@
     "limit": "6 KB"
   },
   {
+    "name": "@walkloom/core/headless",
+    "path": "packages/core/dist/headless.js",
+    "import": "*",
+    "limit": "23.5 KB"
+  },
+  {
     "name": "@walkloom/core/content (runtime + sync)",
     "path": "packages/core/dist/content.js",
     "import": "{ createContent, syncWithManager }",
@@ -35,14 +41,28 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ WalkLoomUI }",
     "ignore": ["@walkloom/core"],
-    "limit": "31.25 KB"
+    "limit": "32.5 KB"
   },
   {
     "name": "@walkloom/ui (all)",
     "path": "packages/ui/dist/index.js",
     "import": "*",
     "ignore": ["@walkloom/core"],
-    "limit": "38.1 KB"
+    "limit": "42 KB"
+  },
+  {
+    "name": "@walkloom/ui/hints",
+    "path": "packages/ui/dist/hints.js",
+    "import": "*",
+    "ignore": ["@walkloom/core"],
+    "limit": "8 KB"
+  },
+  {
+    "name": "@walkloom/ui/checklist-themes",
+    "path": "packages/ui/dist/checklist-themes.js",
+    "import": "*",
+    "ignore": ["@walkloom/core"],
+    "limit": "3 KB"
   },
   {
     "name": "@walkloom/ui/shapes",
@@ -228,11 +248,11 @@
   {
     "name": "@walkloom/ui (global IIFE, everything)",
     "path": "packages/ui/dist/walkloom.global.js",
-    "limit": "61.5 KB"
+    "limit": "65.5 KB"
   },
   {
     "name": "@walkloom/devtools (builder IIFE, everything)",
     "path": "packages/devtools/dist/builder.global.js",
-    "limit": "65 KB"
+    "limit": "66.5 KB"
   }
 ]

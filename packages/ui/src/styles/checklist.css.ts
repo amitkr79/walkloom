@@ -204,6 +204,23 @@ export const checklistStyles = `
   outline-offset: 1px;
 }
 
+.walkloom-checklist__subtitle {
+  margin: 0 0 8px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--wl-color-text-secondary, #64748b);
+}
+
+.walkloom-checklist__banner {
+  margin-bottom: 10px;
+}
+
+.walkloom-checklist__banner img {
+  display: block;
+  width: 100%;
+  object-fit: cover;
+}
+
 .walkloom-checklist__progress-info {
   font-size: 12px;
   color: var(--wl-color-text-secondary, #64748b);
@@ -235,8 +252,33 @@ export const checklistStyles = `
   align-items: flex-start;
   gap: 12px;
   padding: 10px 16px;
+  color: inherit;
+  text-decoration: none;
   cursor: pointer;
   transition: background 0.15s ease;
+}
+
+.walkloom-checklist__item-chevron {
+  align-self: center;
+  flex-shrink: 0;
+  color: var(--wl-color-text-secondary, #64748b);
+  opacity: 0.7;
+}
+
+.walkloom-checklist__item-badge {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--wl-color-bg-hover, rgba(0, 0, 0, 0.06));
+  color: var(--wl-color-text-secondary, #64748b);
+}
+
+.walkloom-checklist__complete-desc {
+  margin: 4px 0 0;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--wl-color-text-secondary, #64748b);
 }
 
 .walkloom-checklist__item:hover {

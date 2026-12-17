@@ -1,5 +1,18 @@
 # @walkloom/ui
 
+## 0.4.0
+
+### Minor Changes
+
+- Add extended ChecklistWidget capabilities (`href`, `tour` launcher, `banner`, `badge`, `{{remaining}}`/`{{percent}}`/`{{completed}}`/`{{total}}` template tokens, `--wl-checklist-progress`, completion copy) and 15 built-in checklist themes under `@walkloom/ui/checklist-themes`; add interactive Feature Hints (`@walkloom/ui/hints` and `HotspotManager` click/dismiss/CTA UX), `onPopoverRender`, `popoverClass`, `showButtons`, async `step:transition-pending`/`settled` loading states, and `@walkloom/core/headless`.
+
+### Patch Changes
+
+- Updated dependencies
+  - @walkloom/core@0.4.0
+  - @walkloom/ai@0.4.0
+  - @walkloom/analytics@0.4.0
+
 ## 0.3.1
 
 ### Patch Changes
