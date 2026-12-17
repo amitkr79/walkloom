@@ -102,8 +102,12 @@ export interface ModalOptions extends ContentOptions {
    */
   variant?: 'centered' | 'positioned';
   anchor?: ModalAnchor;
-  /** Extra class on the panel (used by pack `frame.modalClass`). */
+  /** Extra class on the panel (used by pack `frame.modalClass` or step `popoverClass`). */
   panelClass?: string;
+  /** Restrict which navigation/close buttons appear (`['next', 'prev', 'close']`). */
+  showButtons?: Array<'next' | 'prev' | 'close' | 'skip'>;
+  /** Disables navigation while an async `onBeforeStepChange` transition is pending. */
+  loading?: boolean;
 
   /**
    * Panes shown one after another inside a single modal. The primary button
@@ -157,7 +161,7 @@ export class ModalRenderer {
     this.container = container;
   }
 
-  show(options: ModalOptions): void {
+  show(options: ModalOptions): HTMLElement {
     this.options = options;
     this.subStep = 0;
     this.formValues = {};
@@ -167,7 +171,7 @@ export class ModalRenderer {
       const content = this.render(this.root, options);
       this.runEnterMotion(content, options);
       this.focusPrimary();
-      return;
+      return content;
     }
 
     this.previousFocus =
@@ -191,6 +195,7 @@ export class ModalRenderer {
       this.keydownAttached = true;
     }
     this.focusPrimary();
+    return content;
   }
 
   update(options: ModalOptions): void {
@@ -282,11 +287,14 @@ export class ModalRenderer {
       role: 'dialog',
       'aria-modal': positioned ? 'false' : 'true',
     });
-    if (o.panelClass) addClass(content, o.panelClass);
+    if (o.panelClass) addClass(content, ...o.panelClass.split(/\s+/).filter(Boolean));
     if (pane.title) content.setAttribute('aria-labelledby', this.titleId);
     else content.setAttribute('aria-label', o.title ?? 'Tour step');
 
-    if (o.showCloseButton !== false) {
+    const allow = (btn: 'next' | 'prev' | 'close' | 'skip') =>
+      !o.showButtons || o.showButtons.includes(btn);
+
+    if (o.showCloseButton !== false && allow('close')) {
       const close = el('button', 'walkloom-modal__close', {
         type: 'button',
         'aria-label': o.closeLabel ?? 'Close',
@@ -335,39 +343,49 @@ export class ModalRenderer {
   }
 
   private buildFooter(o: ModalOptions, pane: ModalSubStep, panes: number): HTMLElement {
+    const allow = (btn: 'next' | 'prev' | 'close' | 'skip') =>
+      !o.showButtons || o.showButtons.includes(btn);
     const footer = el('div', 'walkloom-modal__footer');
     const onFirstPane = this.subStep === 0;
     const onLastPane = panes === 0 || this.subStep >= panes - 1;
 
     // Back goes to the previous pane first, and only leaves the modal from the
     // first pane — otherwise the user would jump over panes they have not seen.
-    if (!onFirstPane) {
-      footer.appendChild(
-        button(
-          'walkloom-modal__btn walkloom-modal__btn--secondary',
-          o.secondaryActionLabel ?? 'Back',
-          () => this.goToPane(this.subStep - 1),
-        ),
+    if (!onFirstPane && allow('prev')) {
+      const btn = button(
+        'walkloom-modal__btn walkloom-modal__btn--secondary',
+        o.secondaryActionLabel ?? 'Back',
+        () => this.goToPane(this.subStep - 1),
       );
-    } else if (o.onSecondaryAction) {
-      footer.appendChild(
-        button(
-          'walkloom-modal__btn walkloom-modal__btn--secondary',
-          o.secondaryActionLabel ?? 'Cancel',
-          () => this.options.onSecondaryAction?.(),
-        ),
+      if (o.loading) btn.disabled = true;
+      footer.appendChild(btn);
+    } else if (o.onSecondaryAction && allow('prev')) {
+      const btn = button(
+        'walkloom-modal__btn walkloom-modal__btn--secondary',
+        o.secondaryActionLabel ?? 'Cancel',
+        () => this.options.onSecondaryAction?.(),
       );
+      if (o.loading) btn.disabled = true;
+      footer.appendChild(btn);
     }
 
-    if (o.onAction || !onLastPane) {
+    if ((o.onAction || !onLastPane) && allow('next')) {
       const label = onLastPane
         ? (o.actionLabel ?? 'Continue')
         : (pane.nextLabel ?? o.actionLabel ?? 'Continue');
-      footer.appendChild(
-        button('walkloom-modal__btn walkloom-modal__btn--primary', label, () =>
-          this.advance(onLastPane),
-        ),
+      const next = button(
+        o.loading
+          ? 'walkloom-modal__btn walkloom-modal__btn--primary walkloom-btn--loading'
+          : 'walkloom-modal__btn walkloom-modal__btn--primary',
+        label,
+        () => this.advance(onLastPane),
       );
+      if (o.loading) {
+        next.setAttribute('aria-disabled', 'true');
+        next.setAttribute('aria-busy', 'true');
+        next.disabled = true;
+      }
+      footer.appendChild(next);
     }
     return footer;
   }

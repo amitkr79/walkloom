@@ -103,6 +103,7 @@ export type {
   ChecklistItemState,
   ChecklistCompletion,
   ChecklistPosition,
+  ChecklistBanner,
 } from './components/checklist';
 export { LetterboxChrome } from './components/chrome';
 

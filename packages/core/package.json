@@ -1,6 +1,6 @@
 {
   "name": "@walkloom/core",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Framework-agnostic product tour engine",
   "type": "module",
   "main": "./dist/index.cjs",
@@ -107,6 +107,16 @@
       "require": {
         "types": "./dist/lite.d.cts",
         "default": "./dist/lite.cjs"
+      }
+    },
+    "./headless": {
+      "import": {
+        "types": "./dist/headless.d.ts",
+        "default": "./dist/headless.js"
+      },
+      "require": {
+        "types": "./dist/headless.d.cts",
+        "default": "./dist/headless.cjs"
       }
     }
   },

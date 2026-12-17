@@ -328,7 +328,19 @@ export class WalkLoomEngine {
     const previous = this.state.currentStep;
     const target = this.state.steps[requested]!;
     if (previous && this.stepVisible && this.config.onBeforeStepChange) {
-      const allowed = await this.config.onBeforeStepChange(previous, target);
+      this.emitter.emit('step:transition-pending', { from: previous, to: target });
+      let allowed: void | boolean = false;
+      try {
+        allowed = await this.config.onBeforeStepChange(previous, target);
+      } finally {
+        if (token === this.navigationToken) {
+          this.emitter.emit('step:transition-settled', {
+            from: previous,
+            to: target,
+            allowed: allowed !== false,
+          });
+        }
+      }
       if (isStale() || allowed === false) return;
     }
 
