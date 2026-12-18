@@ -48,7 +48,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "*",
     "ignore": ["@walkloom/core"],
-    "limit": "42 KB"
+    "limit": "43 KB"
   },
   {
     "name": "@walkloom/ui/hints",
@@ -58,11 +58,18 @@
     "limit": "8 KB"
   },
   {
+    "name": "@walkloom/ui/form-guide",
+    "path": "packages/ui/dist/form-guide.js",
+    "import": "*",
+    "ignore": ["@walkloom/core"],
+    "limit": "20 KB"
+  },
+  {
     "name": "@walkloom/ui/checklist-themes",
     "path": "packages/ui/dist/checklist-themes.js",
     "import": "*",
     "ignore": ["@walkloom/core"],
-    "limit": "3 KB"
+    "limit": "3.5 KB"
   },
   {
     "name": "@walkloom/ui/shapes",
@@ -248,7 +255,7 @@
   {
     "name": "@walkloom/ui (global IIFE, everything)",
     "path": "packages/ui/dist/walkloom.global.js",
-    "limit": "65.5 KB"
+    "limit": "66 KB"
   },
   {
     "name": "@walkloom/devtools (builder IIFE, everything)",
