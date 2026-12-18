@@ -1,6 +1,6 @@
 {
   "name": "@walkloom/react",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "React bindings for WalkLoom product tour SDK",
   "type": "module",
   "main": "./dist/index.cjs",
