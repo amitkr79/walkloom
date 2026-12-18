@@ -71,7 +71,8 @@ export const CHECKLIST_THEMES_CSS = `
   color: var(--wl-cl-header-text);
 }
 
-.walkloom-checklist[data-checklist-theme] .walkloom-checklist__trigger,
+.walkloom-checklist[data-checklist-theme] .walkloom-checklist__trigger:not(.walkloom-checklist__split-toggle),
+.walkloom-checklist[data-checklist-theme] .walkloom-checklist__split,
 .walkloom-checklist[data-checklist-theme] .walkloom-checklist__progress-fill,
 .walkloom-checklist[data-checklist-theme]:not([data-checklist-theme="numbered"]) .walkloom-checklist__item--completed .walkloom-checklist__item-check {
   background: var(--wl-cl-accent);
@@ -105,13 +106,21 @@ export const CHECKLIST_THEMES_CSS = `
 .walkloom-checklist[data-checklist-theme="gradient-header"] .walkloom-checklist__item + .walkloom-checklist__item {
   border-top: 1px solid rgba(15, 23, 42, 0.06);
 }
-.walkloom-checklist[data-checklist-theme="gradient-header"] .walkloom-checklist__trigger {
+.walkloom-checklist[data-checklist-theme="gradient-header"] .walkloom-checklist__trigger:not(.walkloom-checklist__split-toggle),
+.walkloom-checklist[data-checklist-theme="gradient-header"] .walkloom-checklist__split {
+  background: linear-gradient(135deg, var(--wl-cl-grad-from), var(--wl-cl-grad-to));
+}
+.walkloom-checklist[data-checklist-theme="gradient-header"]:not([data-launcher-custom]) .walkloom-checklist__trigger {
   width: auto;
   min-width: 56px;
   height: 44px;
   padding: 0 18px;
   border-radius: 999px;
-  background: linear-gradient(135deg, var(--wl-cl-grad-from), var(--wl-cl-grad-to));
+}
+.walkloom-checklist[data-checklist-theme="gradient-header"]:not([data-launcher-custom]) .walkloom-checklist__ring,
+.walkloom-checklist[data-checklist-theme="compact"]:not([data-launcher-custom]) .walkloom-checklist__ring,
+.walkloom-checklist[data-checklist-theme="celebration"].walkloom-checklist--done:not([data-launcher-custom]) .walkloom-checklist__ring {
+  display: none;
 }
 
 /* 2. Cards (each step is a framed card inside a tinted panel tray) */
@@ -220,15 +229,15 @@ export const CHECKLIST_THEMES_CSS = `
 .walkloom-checklist[data-checklist-theme="progress-ring"] .walkloom-checklist__progress-bar {
   display: none;
 }
-.walkloom-checklist[data-checklist-theme="progress-ring"] .walkloom-checklist__trigger {
+.walkloom-checklist[data-checklist-theme="progress-ring"][data-launcher="ring"] .walkloom-checklist__trigger {
   background: conic-gradient(var(--wl-cl-accent) var(--wl-checklist-progress, 0%), rgba(148, 163, 184, 0.25) 0);
   color: var(--wl-cl-text);
   padding: 4px;
 }
-.walkloom-checklist[data-checklist-theme="progress-ring"] .walkloom-checklist__ring {
+.walkloom-checklist[data-checklist-theme="progress-ring"][data-launcher="ring"] .walkloom-checklist__ring {
   display: none;
 }
-.walkloom-checklist[data-checklist-theme="progress-ring"] .walkloom-checklist__count {
+.walkloom-checklist[data-checklist-theme="progress-ring"][data-launcher="ring"] .walkloom-checklist__count {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -279,7 +288,7 @@ export const CHECKLIST_THEMES_CSS = `
 .walkloom-checklist[data-checklist-theme="compact"] .walkloom-checklist__progress-info {
   display: none;
 }
-.walkloom-checklist[data-checklist-theme="compact"] .walkloom-checklist__trigger {
+.walkloom-checklist[data-checklist-theme="compact"]:not([data-launcher-custom]) .walkloom-checklist__trigger {
   width: auto;
   min-width: 44px;
   height: 40px;
@@ -350,7 +359,7 @@ export const CHECKLIST_THEMES_CSS = `
   border-color: #10b981;
   box-shadow: 0 20px 50px rgba(16, 185, 129, 0.2);
 }
-.walkloom-checklist[data-checklist-theme="celebration"].walkloom-checklist--done .walkloom-checklist__trigger {
+.walkloom-checklist[data-checklist-theme="celebration"].walkloom-checklist--done:not([data-launcher-custom]) .walkloom-checklist__trigger {
   width: auto;
   min-width: 56px;
   height: 44px;
@@ -377,14 +386,21 @@ export const CHECKLIST_THEMES_CSS = `
   --wl-cl-radius: 10px;
 }
 .walkloom-checklist[data-checklist-theme="brutalist"] .walkloom-checklist__panel,
-.walkloom-checklist[data-checklist-theme="brutalist"] .walkloom-checklist__trigger,
+.walkloom-checklist[data-checklist-theme="brutalist"] .walkloom-checklist__trigger:not(.walkloom-checklist__split-toggle),
+.walkloom-checklist[data-checklist-theme="brutalist"] .walkloom-checklist__split,
 .walkloom-checklist[data-checklist-theme="brutalist"] .walkloom-checklist__pill {
   border: 2.5px solid #1a1a1a;
   box-shadow: 4px 4px 0 #1a1a1a;
 }
-.walkloom-checklist[data-checklist-theme="brutalist"] .walkloom-checklist__trigger {
+.walkloom-checklist[data-checklist-theme="brutalist"] .walkloom-checklist__trigger,
+.walkloom-checklist[data-checklist-theme="brutalist"] .walkloom-checklist__split {
   background: #fde047;
   color: #1a1a1a;
+}
+.walkloom-checklist[data-checklist-theme="brutalist"] .walkloom-checklist__split-toggle {
+  border: 0;
+  border-inline-start: 2px solid #1a1a1a;
+  box-shadow: none;
 }
 .walkloom-checklist[data-checklist-theme="brutalist"] .walkloom-checklist__header {
   border-bottom: 2.5px solid #1a1a1a;

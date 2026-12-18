@@ -3,6 +3,28 @@ import { addClass, el, setContent, toggleClass, type ContentOptions } from '../d
 import type { ChecklistThemeName, ChecklistThemeTokens } from '../checklist-themes';
 import { prefersReducedMotion } from '../motion/compiler';
 import { injectBaseStyles, injectChecklistStyles } from '../styles/base';
+import {
+  buildChecklistLauncher,
+  CHECKLIST_LAUNCHER_VARIANTS,
+  LAUNCHER_SHAPE_RADIUS,
+  resolveLauncherSpec,
+  type ChecklistLauncherConfig,
+  type ChecklistLauncherIcon,
+  type ChecklistLauncherInput,
+  type ChecklistLauncherProgress,
+  type ChecklistLauncherShape,
+  type ChecklistLauncherVariant,
+} from './checklist-launcher';
+
+export { CHECKLIST_LAUNCHER_VARIANTS };
+export type {
+  ChecklistLauncherConfig,
+  ChecklistLauncherIcon,
+  ChecklistLauncherInput,
+  ChecklistLauncherProgress,
+  ChecklistLauncherShape,
+  ChecklistLauncherVariant,
+};
 
 /** Task lifecycle. `'completed'` and `'skipped'` both count as finished. */
 export type ChecklistItemState = 'todo' | 'in-progress' | 'completed' | 'skipped';
@@ -59,6 +81,8 @@ export interface ChecklistConfig extends ContentOptions {
   subtitle?: string;
   /** Custom launcher text shown instead of `completed/total` when set (supports tokens). */
   launcherText?: string;
+  /** Floating launcher / FAB chip style and options. */
+  launcher?: ChecklistLauncherInput;
   /** Panel title shown once all tasks are finished (supports tokens). */
   completeTitle?: string;
   /** Panel subtitle/description shown once all tasks are finished (supports tokens). */
@@ -98,8 +122,6 @@ export interface ChecklistConfig extends ContentOptions {
 }
 
 const PERSIST_PREFIX = 'walkloom_checklist_';
-const CIRCLE_RADIUS = 18;
-const CIRCLE_CIRCUMFERENCE = 113.09733552923255; // 2 * Math.PI * CIRCLE_RADIUS
 const CONFETTI_PIECES = 18;
 const FINISHED: ChecklistItemState[] = ['completed', 'skipped'];
 const TOKEN_RE = /\{\{(remaining|completed|total|percent)\}\}/g;
@@ -141,15 +163,6 @@ interface PersistedState {
   minimized?: boolean;
   /** Pre-states format: list of completed ids. */
   completed?: string[];
-}
-
-function svgEl<K extends keyof SVGElementTagNameMap>(
-  tag: K,
-  attrs: Record<string, string>,
-): SVGElementTagNameMap[K] {
-  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
-  for (const key in attrs) node.setAttribute(key, attrs[key]!);
-  return node;
 }
 
 /** Normalizes the legacy `completed` boolean into a state. */
@@ -216,6 +229,13 @@ export class ChecklistWidget {
     this.ensureThemeStyles();
     if (!this.root) return;
     this.applyTheme(this.root);
+    this.render();
+  }
+
+  /** Switches launcher / FAB style at runtime without remounting. */
+  setLauncher(launcher: ChecklistConfig['launcher']): void {
+    this.config = { ...this.config, launcher };
+    if (!this.root) return;
     this.render();
   }
 
@@ -564,64 +584,88 @@ export class ChecklistWidget {
   }
 
   private buildTrigger(): HTMLElement {
-    const btn = el('button', 'walkloom-checklist__trigger', { type: 'button' });
-    btn.dataset.key = 'trigger';
-    // The accessible name is built from the visible count plus screen-reader-only
-    // text, so it contains the visible label (WCAG 2.5.3 label-in-name):
-    // "Getting Started, 1/3 completed".
-    btn.setAttribute('aria-expanded', String(this.expanded));
-
     const metrics = this.progressMetrics();
-    const { completed, total, percentage } = metrics;
+    const { completed, total } = metrics;
     const done = total > 0 && completed === total;
-
-    const svg = svgEl('svg', {
-      viewBox: '0 0 44 44',
-      class: 'walkloom-checklist__ring',
-      'aria-hidden': 'true',
-    });
-    const circle = (extra: Record<string, string>) =>
-      svgEl('circle', {
-        cx: '22',
-        cy: '22',
-        r: String(CIRCLE_RADIUS),
-        fill: 'none',
-        stroke: 'currentColor',
-        'stroke-width': '3',
-        ...extra,
-      });
-    svg.append(
-      circle({ opacity: '0.15' }),
-      circle({
-        'stroke-linecap': 'round',
-        'stroke-dasharray': String(CIRCLE_CIRCUMFERENCE),
-        'stroke-dashoffset': String(
-          CIRCLE_CIRCUMFERENCE - (percentage / 100) * CIRCLE_CIRCUMFERENCE,
-        ),
-        class: 'walkloom-checklist__ring-progress',
-      }),
-    );
-    btn.appendChild(svg);
-
     const rawLabel =
       done && this.config.completeLauncherText
         ? this.config.completeLauncherText
         : this.config.launcherText;
-    const srBefore = el('span', 'walkloom-sr-only');
-    srBefore.textContent = `${interpolate(this.config.title ?? 'Checklist', metrics)}, `;
-    const count = el('span', 'walkloom-checklist__count');
-    count.textContent = rawLabel ? interpolate(rawLabel, metrics) : `${completed}/${total}`;
-    const srAfter = el('span', 'walkloom-sr-only');
-    srAfter.textContent = ' completed';
-    btn.append(srBefore, count, srAfter);
+    const visibleText = rawLabel ? interpolate(rawLabel, metrics) : `${completed}/${total}`;
+    const titleText = interpolate(this.config.title ?? 'Checklist', metrics);
 
-    btn.addEventListener('click', () => {
-      this.refocus = 'trigger';
-      this.toggle();
+    const spec = resolveLauncherSpec(this.config.launcher, visibleText);
+    if (this.root) {
+      this.root.setAttribute('data-launcher', spec.variant);
+      if (spec.shape) {
+        this.root.setAttribute('data-launcher-shape', spec.shape);
+        this.root.style.setProperty('--wl-cl-lr', LAUNCHER_SHAPE_RADIUS[spec.shape]);
+      } else {
+        this.root.removeAttribute('data-launcher-shape');
+        this.root.style.removeProperty('--wl-cl-lr');
+      }
+      if (spec.explicit) this.root.setAttribute('data-launcher-custom', 'true');
+      else this.root.removeAttribute('data-launcher-custom');
+      if (spec.collapseOnMobile) this.root.setAttribute('data-launcher-collapse', 'true');
+      else this.root.removeAttribute('data-launcher-collapse');
+    }
+
+    const nextItem = this.items.find((i) => !FINISHED.includes(i.state ?? 'todo'));
+    const splitActionLabel = nextItem
+      ? nextItem.title
+      : done && this.config.completeLauncherText
+        ? interpolate(this.config.completeLauncherText, metrics)
+        : titleText;
+    const badgeText = typeof spec.badge === 'string' ? interpolate(spec.badge, metrics) : undefined;
+
+    const { rootEl } = buildChecklistLauncher({
+      spec,
+      metrics,
+      done,
+      expanded: this.expanded,
+      title: titleText,
+      visibleText,
+      badgeText,
+      splitActionLabel,
+      contentOpts: this.config,
+      onToggle: () => {
+        this.refocus = 'trigger';
+        this.toggle();
+      },
+      onSplitAction: () => {
+        if (
+          nextItem &&
+          (nextItem.action || nextItem.tour || (nextItem.href && isSafeHref(nextItem.href)))
+        ) {
+          this.activateItem(nextItem);
+          return;
+        }
+        this.refocus = 'trigger';
+        this.toggle();
+      },
     });
-    if (this.config.draggable) this.attachDrag(btn);
 
-    return btn;
+    if (this.config.draggable) this.attachDrag(rootEl);
+    return rootEl;
+  }
+
+  private activateItem(item: ChecklistItem): void {
+    this.refocus = `item-${item.id}`;
+    item.action?.();
+    if (item.tour) {
+      if (isEngine(item.tour)) {
+        this.startItem(item.id);
+        void item.tour.start();
+      } else {
+        void item.tour();
+      }
+    } else if (item.href && isSafeHref(item.href) && typeof window !== 'undefined') {
+      window.open(
+        item.href,
+        item.target ?? '_self',
+        item.target === '_blank' ? 'noopener,noreferrer' : undefined,
+      );
+    }
   }
 
   private buildPanel(): HTMLElement {
@@ -830,18 +874,7 @@ export class ChecklistWidget {
         row.setAttribute('tabindex', '0');
       }
       row.dataset.key = `item-${item.id}`;
-      const activate = () => {
-        this.refocus = `item-${item.id}`;
-        item.action?.();
-        if (item.tour) {
-          if (isEngine(item.tour)) {
-            this.startItem(item.id);
-            void item.tour.start();
-          } else {
-            void item.tour();
-          }
-        }
-      };
+      const activate = () => this.activateItem(item);
       if (hasLink) {
         row.addEventListener('click', () => {
           item.action?.();
