@@ -1,5 +1,12 @@
 # @walkloom/react
 
+## 0.4.3
+
+### Patch Changes
+
+- Updated dependencies [c70699e]
+  - @walkloom/ui@0.4.3
+
 ## 0.4.2
 
 ### Patch Changes
