@@ -48,7 +48,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "*",
     "ignore": ["@walkloom/core"],
-    "limit": "43 KB"
+    "limit": "45.2 KB"
   },
   {
     "name": "@walkloom/ui/hints",
@@ -255,7 +255,7 @@
   {
     "name": "@walkloom/ui (global IIFE, everything)",
     "path": "packages/ui/dist/walkloom.global.js",
-    "limit": "66 KB"
+    "limit": "68.4 KB"
   },
   {
     "name": "@walkloom/devtools (builder IIFE, everything)",

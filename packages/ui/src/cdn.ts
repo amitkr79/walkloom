@@ -47,7 +47,7 @@ export { BannerManager } from './components/banner';
 export { BeaconRenderer } from './components/beacon';
 export { HotspotManager } from './components/hotspot';
 export { ProgressIndicator, formatStepLabel } from './components/progress';
-export { ChecklistWidget } from './components/checklist';
+export { ChecklistWidget, CHECKLIST_LAUNCHER_VARIANTS } from './components/checklist';
 export { LetterboxChrome } from './components/chrome';
 export { WalkLoomUI } from './renderer';
 export { highlight } from './highlight';
