@@ -96,7 +96,7 @@ export { HotspotManager } from './components/hotspot';
 export type { HotspotConfig, HotspotManagerOptions } from './components/hotspot';
 export { ProgressIndicator, formatStepLabel } from './components/progress';
 export type { ProgressOptions, ProgressStyle, StepOfFormatter } from './components/progress';
-export { ChecklistWidget } from './components/checklist';
+export { ChecklistWidget, CHECKLIST_LAUNCHER_VARIANTS } from './components/checklist';
 export type {
   ChecklistConfig,
   ChecklistItem,
@@ -104,6 +104,12 @@ export type {
   ChecklistCompletion,
   ChecklistPosition,
   ChecklistBanner,
+  ChecklistLauncherVariant,
+  ChecklistLauncherShape,
+  ChecklistLauncherIcon,
+  ChecklistLauncherProgress,
+  ChecklistLauncherConfig,
+  ChecklistLauncherInput,
 } from './components/checklist';
 export { LetterboxChrome } from './components/chrome';
 
