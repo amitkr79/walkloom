@@ -1,5 +1,12 @@
 # @walkloom/vue
 
+## 0.4.2
+
+### Patch Changes
+
+- Updated dependencies [0437909]
+  - @walkloom/ui@0.4.2
+
 ## 0.4.1
 
 ### Patch Changes
