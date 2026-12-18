@@ -1,5 +1,13 @@
 # @walkloom/example-enterprise-saas
 
+## 0.0.5
+
+### Patch Changes
+
+- Updated dependencies [9555ba7]
+  - @walkloom/ui@0.4.1
+  - @walkloom/react@0.4.1
+
 ## 0.0.4
 
 ### Patch Changes
