@@ -1,6 +1,6 @@
 {
   "name": "@walkloom/vue",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "description": "Vue 3 bindings for WalkLoom product tours",
   "type": "module",
   "main": "./dist/index.cjs",

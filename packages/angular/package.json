@@ -1,6 +1,6 @@
 {
   "name": "@walkloom/angular",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "description": "Angular bindings for WalkLoom product tours",
   "type": "module",
   "main": "./dist/index.cjs",
