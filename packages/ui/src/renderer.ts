@@ -189,6 +189,11 @@ export class WalkLoomUI {
   private demoPlaying = false;
   private demoStatus: string | undefined = undefined;
   private demoStep: ResolvedStep | null = null;
+  private activeTooltipStep: { step: ResolvedStep; anchor: HTMLElement | VirtualElement } | null =
+    null;
+  private lastSheetMode: boolean | null = null;
+  private sheetOverlayCleanup: (() => void) | null = null;
+  private resizeRaf: number | null = null;
 
   constructor(engine: WalkLoomEngine, config: WalkLoomUIConfig = {}) {
     this.engine = engine;
@@ -255,6 +260,31 @@ export class WalkLoomUI {
     this.custom = new CustomRenderer(this.container);
 
     if (this.config.trapFocus) this.disposers.push(guardFocus(() => this.focusRoots));
+
+    if (typeof window !== 'undefined') {
+      const onResize = () => {
+        if (this.resizeRaf !== null) cancelAnimationFrame(this.resizeRaf);
+        this.resizeRaf = requestAnimationFrame(() => {
+          this.resizeRaf = null;
+          if (!this.activeTooltipStep || this.lastSheetMode === null) return;
+          const nextMode = this.useSheet();
+          if (nextMode !== this.lastSheetMode) {
+            const { step, anchor } = this.activeTooltipStep;
+            this.renderTooltip(step, anchor);
+          }
+        });
+      };
+      window.addEventListener('resize', onResize, { passive: true });
+      window.addEventListener('orientationchange', onResize, { passive: true });
+      this.disposers.push(() => {
+        window.removeEventListener('resize', onResize);
+        window.removeEventListener('orientationchange', onResize);
+        if (this.resizeRaf !== null) {
+          cancelAnimationFrame(this.resizeRaf);
+          this.resizeRaf = null;
+        }
+      });
+    }
 
     const announce = this.config.announce !== false;
     this.disposers.push(
@@ -382,6 +412,10 @@ export class WalkLoomUI {
 
   destroy(): void {
     this.clearPopoverCleanup();
+    this.sheetOverlayCleanup?.();
+    this.sheetOverlayCleanup = null;
+    this.activeTooltipStep = null;
+    this.lastSheetMode = null;
     this.lookRequest++;
     this.lookReady = null;
     for (const dispose of this.disposers.splice(0)) dispose();
@@ -849,19 +883,51 @@ export class WalkLoomUI {
   /**
    * A docked sheet covers the bottom of the viewport, so a target that was
    * scrolled to the centre can end up behind it. Nudges the page just enough
-   * to clear the overlap, which is the other half of "pointing at the wrong
-   * element" on mobile.
+   * to clear the overlap, keeps the sheet above the mobile virtual keyboard
+   * via `visualViewport`, and re-checks when late media grows the sheet.
    */
   private clearSheetOverlap(element: HTMLElement | null, sheet: HTMLElement): void {
-    if (!element) return;
-    requestAnimationFrame(() => {
-      if (!element.isConnected || !sheet.isConnected) return;
+    this.sheetOverlayCleanup?.();
+    const cleanups: Array<() => void> = [];
+
+    const nudge = () => {
+      if (!element || !element.isConnected || !sheet.isConnected) return;
       const target = element.getBoundingClientRect();
       const panel = sheet.getBoundingClientRect();
       const overlap = target.bottom - panel.top;
       if (overlap <= 0) return;
       window.scrollBy({ top: overlap + 16, behavior: 'smooth' });
-    });
+    };
+
+    const rafId = requestAnimationFrame(nudge);
+    cleanups.push(() => cancelAnimationFrame(rafId));
+
+    if (typeof ResizeObserver === 'function') {
+      const ro = new ResizeObserver(() => nudge());
+      ro.observe(sheet);
+      cleanups.push(() => ro.disconnect());
+    }
+
+    const vv = typeof window !== 'undefined' ? window.visualViewport : null;
+    if (vv) {
+      const syncKeyboard = () => {
+        if (!sheet.isConnected) return;
+        const offset = Math.max(0, window.innerHeight - (vv.height + vv.offsetTop));
+        sheet.style.setProperty('--wl-vv-bottom', `${Math.round(offset)}px`);
+      };
+      syncKeyboard();
+      vv.addEventListener('resize', syncKeyboard, { passive: true });
+      vv.addEventListener('scroll', syncKeyboard, { passive: true });
+      cleanups.push(() => {
+        vv.removeEventListener('resize', syncKeyboard);
+        vv.removeEventListener('scroll', syncKeyboard);
+        sheet.style.removeProperty('--wl-vv-bottom');
+      });
+    }
+
+    this.sheetOverlayCleanup = () => {
+      for (const fn of cleanups.splice(0)) fn();
+    };
   }
 
   private buildTooltipOptions(step: ResolvedStep) {
@@ -881,10 +947,15 @@ export class WalkLoomUI {
       // Shape module wasn't preloaded yet; TooltipRenderer loads it lazily.
       shapeConfig = typeof stepShape === 'string' ? { shape: stepShape } : stepShape;
     }
+    const requestedPlacement = c.placement ?? c.position?.placement ?? 'bottom';
+    const isNarrow = typeof window !== 'undefined' && window.innerWidth <= 640;
+    const isSidePlacement =
+      requestedPlacement.startsWith('left') || requestedPlacement.startsWith('right');
+    const placement = !sheet && isNarrow && isSidePlacement ? 'bottom' : requestedPlacement;
     return {
       title: c.title,
       content: c.content,
-      placement: c.placement ?? c.position?.placement ?? 'bottom',
+      placement,
       position: c.position,
       stepIndex: step.index,
       totalSteps: total,
@@ -941,6 +1012,10 @@ export class WalkLoomUI {
     this.demoStatus = undefined;
 
     const opts = this.buildTooltipOptions(step);
+    this.sheetOverlayCleanup?.();
+    this.sheetOverlayCleanup = null;
+    this.activeTooltipStep = { step, anchor };
+    this.lastSheetMode = !!opts.sheet;
     const root = this.tooltip!.show(anchor, opts);
     if (this.resolvedPack?.frame?.tooltipClass) {
       addClass(root, this.resolvedPack.frame.tooltipClass);
