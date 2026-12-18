@@ -86,13 +86,39 @@ export const checklistStyles = `
   transition: stroke-dashoffset 0.6s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.walkloom-checklist__count {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  position: relative;
-  z-index: 1;
-}
+.walkloom-checklist__count{font-size:12px;font-weight:700;letter-spacing:-0.02em;position:relative;z-index:1;white-space:nowrap}
+.walkloom-checklist__launcher-icon,.walkloom-checklist__mini-ring{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;position:relative;z-index:1}
+.walkloom-checklist__mini-ring{width:18px;height:18px;transform:rotate(-90deg)}
+.walkloom-checklist__mini-ring-progress,.walkloom-checklist__launcher-bar-fill{transition:stroke-dashoffset .45s ease,width .45s ease}
+.walkloom-checklist__trigger--pill,.walkloom-checklist__trigger--chip,.walkloom-checklist__trigger--progress-pill,.walkloom-checklist__trigger--dock,.walkloom-checklist__trigger--minimal-dot{width:auto;min-width:44px;gap:8px;border-radius:999px}
+.walkloom-checklist__trigger--pill,.walkloom-checklist__trigger--progress-pill{height:42px;padding:0 16px}
+.walkloom-checklist__trigger--chip{height:34px;padding:0 12px;border-radius:10px}
+.walkloom-checklist__trigger--progress-pill{overflow:hidden}
+.walkloom-checklist__trigger--fill::before,.walkloom-checklist__split--fill .walkloom-checklist__split-action::before{content:'';position:absolute;inset:0;width:var(--wl-checklist-progress,0%);background:rgba(255,255,255,.22);pointer-events:none;transition:width .45s ease}
+.walkloom-checklist__trigger--icon-badge{width:48px;height:48px;border-radius:14px}
+.walkloom-checklist__trigger--dock{height:38px;padding:0 16px;border-radius:10px 10px 0 0;border-bottom-width:0}
+.walkloom-checklist[data-launcher="dock"][data-position^="bottom-"]{bottom:0}
+.walkloom-checklist[data-launcher="dock"][data-position^="top-"]{top:0}
+.walkloom-checklist[data-launcher="dock"][data-position^="top-"] .walkloom-checklist__trigger--dock{border-radius:0 0 10px 10px;border-bottom-width:1px;border-top-width:0}
+.walkloom-checklist[data-launcher="dock"][data-position^="bottom-"] .walkloom-checklist__panel{bottom:50px}
+.walkloom-checklist[data-launcher="dock"][data-position^="top-"] .walkloom-checklist__panel{top:50px}
+.walkloom-checklist__trigger--minimal-dot{height:36px;padding:0 12px;gap:0}
+.walkloom-checklist__trigger--minimal-dot .walkloom-checklist__count{max-width:0;opacity:0;overflow:hidden;transition:max-width .25s ease,opacity .2s ease,margin-inline-start .2s ease}
+.walkloom-checklist__trigger--minimal-dot:hover .walkloom-checklist__count,.walkloom-checklist__trigger--minimal-dot:focus-visible .walkloom-checklist__count,.walkloom-checklist__trigger--minimal-dot[aria-expanded="true"] .walkloom-checklist__count{max-width:180px;opacity:1;margin-inline-start:7px}
+.walkloom-checklist__split{position:relative;display:inline-flex;align-items:stretch;height:42px;border-radius:999px;background:var(--wl-color-primary,#4f46e5);color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.15),0 1px 3px rgba(0,0,0,.1)}
+.walkloom-checklist__split-action,.walkloom-checklist__split-toggle{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:7px;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;padding:0}
+.walkloom-checklist__split-action{padding:0 12px 0 14px;border-start-start-radius:inherit;border-end-start-radius:inherit;max-width:220px}
+.walkloom-checklist__split-action .walkloom-checklist__count{overflow:hidden;text-overflow:ellipsis}
+.walkloom-checklist__split-toggle{width:36px;height:auto;border-radius:0;border-start-end-radius:inherit;border-end-end-radius:inherit;border-inline-start:1px solid rgba(255,255,255,.28);box-shadow:none}
+.walkloom-checklist__split-toggle:hover,.walkloom-checklist__split-action:hover{transform:none;box-shadow:none;background:rgba(0,0,0,.08)}
+.walkloom-checklist__split-toggle[aria-expanded="true"] .walkloom-checklist__split-caret{transform:rotate(180deg)}
+.walkloom-checklist__launcher-bar{position:absolute;inset-inline:10px;bottom:4px;height:2.5px;border-radius:2px;background:rgba(255,255,255,.28);overflow:hidden;pointer-events:none}
+.walkloom-checklist__launcher-bar-fill{display:block;height:100%;background:currentColor}
+.walkloom-checklist__launcher-badge{position:absolute;top:-6px;inset-inline-end:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;border:2px solid var(--wl-color-bg,#fff);background:#ef4444;color:#fff;font-size:11px;font-weight:800;line-height:16px;text-align:center;z-index:2;pointer-events:none}
+.walkloom-checklist__launcher-pulse{position:absolute;top:-3px;inset-inline-start:-3px;width:10px;height:10px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 2px var(--wl-color-bg,#fff);animation:walkloom-pulse 1.8s ease-out infinite;pointer-events:none}
+@keyframes walkloom-pulse{0%{box-shadow:0 0 0 0 rgba(34,197,94,.65)}70%{box-shadow:0 0 0 8px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
+.walkloom-checklist[data-launcher-shape] .walkloom-checklist__trigger,.walkloom-checklist[data-launcher-shape] .walkloom-checklist__split{border-radius:var(--wl-cl-lr)}
+@media (max-width:640px){.walkloom-checklist[data-launcher-collapse="true"] .walkloom-checklist__split-action{display:none}.walkloom-checklist[data-launcher-collapse="true"] .walkloom-checklist__split-toggle{width:44px;height:44px;border-inline-start:0;border-radius:999px}.walkloom-checklist[data-launcher-collapse="true"] .walkloom-checklist__trigger:not(.walkloom-checklist__trigger--ring){width:46px;height:46px;padding:0}.walkloom-checklist[data-launcher-collapse="true"] .walkloom-checklist__trigger:not(.walkloom-checklist__trigger--ring) .walkloom-checklist__count{display:none}}
 
 /* ─── Panel ─────────────────────────────── */
 
@@ -528,8 +554,14 @@ export const checklistStyles = `
   .walkloom-checklist__trigger {
     transition: none;
   }
-  .walkloom-checklist__ring-progress {
+  .walkloom-checklist__ring-progress,
+  .walkloom-checklist__mini-ring-progress,
+  .walkloom-checklist__launcher-bar-fill,
+  .walkloom-checklist__trigger--minimal-dot .walkloom-checklist__count {
     transition: none;
+  }
+  .walkloom-checklist__launcher-pulse {
+    animation: none;
   }
   .walkloom-checklist__progress-fill {
     transition: none;
