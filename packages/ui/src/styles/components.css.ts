@@ -37,12 +37,13 @@ export const COMPONENT_STYLES = /* css */ `
   left: 0;
   z-index: var(--wl-z-tooltip, 99999);
   width: max-content;
-  min-width: 248px;
+  min-width: min(248px, calc(100vw - 24px));
   max-width: min(360px, calc(100vw - 24px));
   /* Long content scrolls inside; title, progress and buttons stay reachable. */
   display: flex;
   flex-direction: column;
   max-height: min(var(--wl-available-height, 100vh), calc(100vh - 16px));
+  max-height: min(var(--wl-available-height, 100dvh), calc(100dvh - 16px));
   pointer-events: auto;
 }
 .walkloom-tooltip > * { flex-shrink: 0; }
@@ -138,16 +139,19 @@ export const COMPONENT_STYLES = /* css */ `
   position: fixed;
   left: 0;
   right: 0;
-  bottom: 0;
+  bottom: var(--wl-vv-bottom, 0px);
   top: auto;
   width: 100%;
   min-width: 0;
   max-width: 100%;
   max-height: 60vh;
+  max-height: 60dvh;
   transform: none;
   border-radius: var(--wl-spacing-radius, 12px) var(--wl-spacing-radius, 12px) 0 0;
-  /* Clear the home indicator / gesture bar. */
+  /* Clear home indicator / gesture bar and landscape notches. */
   padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
   box-shadow: 0 -8px 40px var(--wl-color-shadow, rgba(0,0,0,.18));
 }
 .walkloom-tooltip--sheet.walkloom-tooltip--entering { transform: translateY(100%); opacity: 1; }
