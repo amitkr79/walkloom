@@ -97,6 +97,16 @@
         "default": "./dist/hints.cjs"
       }
     },
+    "./form-guide": {
+      "import": {
+        "types": "./dist/form-guide.d.ts",
+        "default": "./dist/form-guide.js"
+      },
+      "require": {
+        "types": "./dist/form-guide.d.cts",
+        "default": "./dist/form-guide.cjs"
+      }
+    },
     "./checklist-themes": {
       "import": {
         "types": "./dist/checklist-themes.d.ts",

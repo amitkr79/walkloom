@@ -377,7 +377,8 @@ export class TooltipRenderer {
       root.appendChild(instruction);
     }
 
-    root.appendChild(this.buildFooter(o));
+    const footer = this.buildFooter(o);
+    if (footer) root.appendChild(footer);
 
     if (!o.sheet) {
       const arrow = el('div', 'walkloom-tooltip__arrow', { 'aria-hidden': 'true' });
@@ -391,7 +392,7 @@ export class TooltipRenderer {
     return root;
   }
 
-  private buildFooter(o: TooltipOptions): HTMLElement {
+  private buildFooter(o: TooltipOptions): HTMLElement | null {
     const allow = (btn: 'next' | 'prev' | 'close' | 'skip') =>
       !o.showButtons || o.showButtons.includes(btn);
     const footer = el('div', 'walkloom-tooltip__footer');
@@ -428,8 +429,8 @@ export class TooltipRenderer {
       }
       nav.appendChild(next);
     }
-    footer.appendChild(nav);
-    return footer;
+    if (nav.childElementCount > 0) footer.appendChild(nav);
+    return footer.childElementCount > 0 ? footer : null;
   }
 
   // ─── Positioning ───────────────────────────────────────

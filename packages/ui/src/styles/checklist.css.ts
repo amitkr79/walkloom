@@ -170,6 +170,19 @@ export const checklistStyles = `
   margin-bottom: 8px;
 }
 
+.walkloom-checklist__title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.walkloom-checklist__header-ring,
+.walkloom-checklist__header-pill {
+  display: none;
+}
+
 .walkloom-checklist__title {
   margin: 0;
   font-size: 15px;
