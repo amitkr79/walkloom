@@ -73,30 +73,37 @@ export const CHECKLIST_THEMES_CSS = `
 
 .walkloom-checklist[data-checklist-theme] .walkloom-checklist__trigger,
 .walkloom-checklist[data-checklist-theme] .walkloom-checklist__progress-fill,
-.walkloom-checklist[data-checklist-theme] .walkloom-checklist__item--completed .walkloom-checklist__item-check {
+.walkloom-checklist[data-checklist-theme]:not([data-checklist-theme="numbered"]) .walkloom-checklist__item--completed .walkloom-checklist__item-check {
   background: var(--wl-cl-accent);
   border-color: var(--wl-cl-accent);
   color: var(--wl-cl-accent-text);
 }
 
-/* 1. Gradient Header */
+/* 1. Gradient Header (panel header + clean row hierarchy) */
 .walkloom-checklist[data-checklist-theme="gradient-header"] {
   --wl-cl-grad-from: #4f46e5;
   --wl-cl-grad-to: #7c3aed;
   --wl-cl-header-bg: linear-gradient(135deg, var(--wl-cl-grad-from), var(--wl-cl-grad-to));
   --wl-cl-header-text: #ffffff;
+  --wl-cl-radius: 14px;
+}
+.walkloom-checklist[data-checklist-theme="gradient-header"] .walkloom-checklist__panel {
+  overflow: hidden;
 }
 .walkloom-checklist[data-checklist-theme="gradient-header"] .walkloom-checklist__subtitle,
 .walkloom-checklist[data-checklist-theme="gradient-header"] .walkloom-checklist__progress-info,
 .walkloom-checklist[data-checklist-theme="gradient-header"] .walkloom-checklist__close,
 .walkloom-checklist[data-checklist-theme="gradient-header"] .walkloom-checklist__icon-btn {
-  color: rgba(255, 255, 255, 0.88);
+  color: rgba(255, 255, 255, 0.9);
 }
 .walkloom-checklist[data-checklist-theme="gradient-header"] .walkloom-checklist__progress-bar {
   background: rgba(255, 255, 255, 0.25);
 }
 .walkloom-checklist[data-checklist-theme="gradient-header"] .walkloom-checklist__progress-fill {
   background: #ffffff;
+}
+.walkloom-checklist[data-checklist-theme="gradient-header"] .walkloom-checklist__item + .walkloom-checklist__item {
+  border-top: 1px solid rgba(15, 23, 42, 0.06);
 }
 .walkloom-checklist[data-checklist-theme="gradient-header"] .walkloom-checklist__trigger {
   width: auto;
@@ -107,19 +114,20 @@ export const CHECKLIST_THEMES_CSS = `
   background: linear-gradient(135deg, var(--wl-cl-grad-from), var(--wl-cl-grad-to));
 }
 
-/* 2. Cards */
+/* 2. Cards (each step is a framed card inside a tinted panel tray) */
 .walkloom-checklist[data-checklist-theme="cards"] .walkloom-checklist__items {
   display: flex;
   flex-direction: column;
   gap: 8px;
   padding: 12px;
+  background: #f8fafc;
 }
 .walkloom-checklist[data-checklist-theme="cards"] .walkloom-checklist__item {
   border: 1px solid var(--wl-cl-border);
   border-radius: 10px;
   padding: 10px 12px;
   background: var(--wl-cl-card-bg, #ffffff);
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
 }
 .walkloom-checklist[data-checklist-theme="cards"] .walkloom-checklist__item:hover {
   border-color: var(--wl-cl-accent);
@@ -138,25 +146,80 @@ export const CHECKLIST_THEMES_CSS = `
   text-decoration: none;
 }
 
-/* 3. Numbered Steps */
+/* 3. Numbered Steps (true ordered list layout: persistent 1, 2, 3... counters on every row) */
 .walkloom-checklist[data-checklist-theme="numbered"] .walkloom-checklist__items {
   counter-reset: wl-cl-step;
+  padding: 6px 0;
 }
 .walkloom-checklist[data-checklist-theme="numbered"] .walkloom-checklist__item {
   counter-increment: wl-cl-step;
+  align-items: center;
+  padding: 11px 16px;
 }
-.walkloom-checklist[data-checklist-theme="numbered"] .walkloom-checklist__item:not(.walkloom-checklist__item--completed) .walkloom-checklist__item-check {
-  border-color: var(--wl-cl-accent);
+.walkloom-checklist[data-checklist-theme="numbered"] .walkloom-checklist__item + .walkloom-checklist__item {
+  border-top: 1px solid rgba(15, 23, 42, 0.06);
+}
+.walkloom-checklist[data-checklist-theme="numbered"] .walkloom-checklist__item-check {
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  margin-top: 0;
+  border-radius: 7px;
+  border: 1.5px solid var(--wl-cl-accent);
   background: rgba(79, 70, 229, 0.08);
   color: var(--wl-cl-accent);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
-.walkloom-checklist[data-checklist-theme="numbered"] .walkloom-checklist__item:not(.walkloom-checklist__item--completed):not(.walkloom-checklist__item--skipped) .walkloom-checklist__item-check::before {
+.walkloom-checklist[data-checklist-theme="numbered"] .walkloom-checklist__item-check svg {
+  display: none;
+}
+.walkloom-checklist[data-checklist-theme="numbered"] .walkloom-checklist__item-check::before {
   content: counter(wl-cl-step);
 }
+.walkloom-checklist[data-checklist-theme="numbered"] .walkloom-checklist__item--completed .walkloom-checklist__item-check {
+  border-color: #16a34a;
+  background: #dcfce7;
+  color: #15803d;
+}
+.walkloom-checklist[data-checklist-theme="numbered"] .walkloom-checklist__item--completed .walkloom-checklist__item-title {
+  text-decoration: none;
+  color: #15803d;
+}
+.walkloom-checklist[data-checklist-theme="numbered"] .walkloom-checklist__item--skipped .walkloom-checklist__item-check {
+  border-color: #cbd5e1;
+  background: #f1f5f9;
+  color: #64748b;
+}
 
-/* 4. Progress Ring */
+/* 4. Progress Ring (conic circular progress ring directly inside the modal header) */
+.walkloom-checklist[data-checklist-theme="progress-ring"] .walkloom-checklist__header-ring {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  padding: 4px;
+  background: conic-gradient(var(--wl-cl-accent) var(--wl-checklist-progress, 0%), rgba(148, 163, 184, 0.24) 0);
+}
+.walkloom-checklist[data-checklist-theme="progress-ring"] .walkloom-checklist__header-ring-text {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--wl-cl-bg);
+  color: var(--wl-cl-text);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+}
+.walkloom-checklist[data-checklist-theme="progress-ring"] .walkloom-checklist__progress-bar {
+  display: none;
+}
 .walkloom-checklist[data-checklist-theme="progress-ring"] .walkloom-checklist__trigger {
   background: conic-gradient(var(--wl-cl-accent) var(--wl-checklist-progress, 0%), rgba(148, 163, 184, 0.25) 0);
   color: var(--wl-cl-text);
@@ -177,19 +240,43 @@ export const CHECKLIST_THEMES_CSS = `
   font-weight: 800;
 }
 
-/* 5. Compact */
+/* 5. Compact (dense modal layout with slim header pill + single-line rows) */
 .walkloom-checklist[data-checklist-theme="compact"] .walkloom-checklist__panel {
   width: 268px;
 }
 .walkloom-checklist[data-checklist-theme="compact"] .walkloom-checklist__header {
-  padding: 12px 14px 10px;
+  padding: 10px 12px 9px;
+}
+.walkloom-checklist[data-checklist-theme="compact"] .walkloom-checklist__title-row {
+  margin-bottom: 6px;
+}
+.walkloom-checklist[data-checklist-theme="compact"] .walkloom-checklist__header-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(79, 70, 229, 0.1);
+  color: var(--wl-cl-accent);
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.walkloom-checklist[data-checklist-theme="compact"] .walkloom-checklist__progress-bar {
+  height: 3px;
+}
+.walkloom-checklist[data-checklist-theme="compact"] .walkloom-checklist__items {
+  padding: 4px 0;
 }
 .walkloom-checklist[data-checklist-theme="compact"] .walkloom-checklist__item {
-  padding: 7px 14px;
+  padding: 7px 12px;
   gap: 9px;
 }
+.walkloom-checklist[data-checklist-theme="compact"] .walkloom-checklist__item-title {
+  font-size: 13px;
+}
 .walkloom-checklist[data-checklist-theme="compact"] .walkloom-checklist__item-description,
-.walkloom-checklist[data-checklist-theme="compact"] .walkloom-checklist__subtitle {
+.walkloom-checklist[data-checklist-theme="compact"] .walkloom-checklist__subtitle,
+.walkloom-checklist[data-checklist-theme="compact"] .walkloom-checklist__progress-info {
   display: none;
 }
 .walkloom-checklist[data-checklist-theme="compact"] .walkloom-checklist__trigger {
@@ -200,7 +287,10 @@ export const CHECKLIST_THEMES_CSS = `
   border-radius: 999px;
 }
 
-/* 6. GIF Banner */
+/* 6. GIF Banner (full-bleed banner media above header title) */
+.walkloom-checklist[data-checklist-theme="gif-banner"] .walkloom-checklist__panel {
+  overflow: hidden;
+}
 .walkloom-checklist[data-checklist-theme="gif-banner"] .walkloom-checklist__header {
   padding-top: 0;
 }

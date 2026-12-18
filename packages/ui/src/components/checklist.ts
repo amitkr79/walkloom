@@ -653,9 +653,23 @@ export class ChecklistWidget {
     }
 
     const titleRow = el('div', 'walkloom-checklist__title-row');
+    const titleGroup = el('div', 'walkloom-checklist__title-group');
+    if (this.config.showProgress) {
+      const headerRing = el('div', 'walkloom-checklist__header-ring', { 'aria-hidden': 'true' });
+      const ringPct = el('span', 'walkloom-checklist__header-ring-text');
+      ringPct.textContent = `${percentage}%`;
+      headerRing.appendChild(ringPct);
+      titleGroup.appendChild(headerRing);
+    }
     const title = el('h3', 'walkloom-checklist__title');
     title.textContent = resolvedTitle;
-    titleRow.appendChild(title);
+    titleGroup.appendChild(title);
+    if (this.config.showProgress) {
+      const headerPill = el('span', 'walkloom-checklist__header-pill', { 'aria-hidden': 'true' });
+      headerPill.textContent = `${completed}/${total}`;
+      titleGroup.appendChild(headerPill);
+    }
+    titleRow.appendChild(titleGroup);
 
     const actions = el('div', 'walkloom-checklist__actions');
     if (this.config.minimizable) {
