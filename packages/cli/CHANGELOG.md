@@ -1,5 +1,13 @@
 # @walkloom/cli
 
+## 0.4.1
+
+### Patch Changes
+
+- Updated dependencies [9555ba7]
+  - @walkloom/ui@0.4.1
+  - @walkloom/devtools@0.4.1
+
 ## 0.4.0
 
 ### Patch Changes
