@@ -3,6 +3,13 @@ export { NavigatorRuntime, createNavigator } from './navigator';
 export { PROXY_STREAM_TYPE, encodeProxyStream, readProxyStream } from './stream';
 export { evaluateIntentAccess } from './access';
 export { buildGoalDeepLink, parseGoalDeepLink, runGoalDeepLink } from './deeplink';
+export { ClarificationThread } from './clarify';
+export {
+  createBrowserVoiceInput,
+  detectInputLanguage,
+  wireVoiceInputToNavigator,
+} from './voice-input';
+export { getActionSafetyBadge } from './safety';
 export {
   filterGroundedPrerequisites,
   isPrivateElement,
@@ -12,6 +19,22 @@ export {
 } from './privacy';
 export type { IntentRouterOptions } from './router';
 export type { GoalDeepLinkOptions, GoalDeepLinkParams, GoalDeepLinkRunner } from './deeplink';
+export type {
+  ClarificationOption,
+  ClarificationRule,
+  ClarificationState,
+  ClarificationStatus,
+  ClarificationThreadOptions,
+  ClarificationTurn,
+} from './clarify';
+export type {
+  BrowserVoiceInputOptions,
+  VoiceInputAdapter,
+  VoiceInputCallbacks,
+  VoiceInputNavigatorLike,
+  VoiceInputResult,
+} from './voice-input';
+export type { ActionSafetyBadge } from './safety';
 export type {
   NavigatorOptions,
   NavigatorRouterAdapter,
