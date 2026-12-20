@@ -106,6 +106,60 @@ describe('tour queue', () => {
     await Promise.resolve();
     expect(starts).toHaveBeenCalledTimes(1);
   });
+
+  it("replaces running tour and drops stale queued waiters with concurrency: 'replace'", async () => {
+    const a = make('tab-a');
+    const b = make('tab-b'); // queued behind A
+    const c = make('tab-c', { behavior: { concurrency: 'replace' } });
+
+    const bStart = vi.fn();
+    const aStop = vi.fn();
+    a.on('tour:stop', aStop);
+    b.on('tour:start', bStart);
+
+    await a.start();
+    const bPromise = b.start();
+    await Promise.resolve();
+    await c.start();
+    await bPromise;
+
+    expect(a.getState().status).toBe('idle');
+    expect(aStop).toHaveBeenCalledWith({ tourId: 'tab-a', reason: 'replaced' });
+    expect(b.getState().status).toBe('idle');
+    expect(bStart).not.toHaveBeenCalled();
+    expect(c.getState().status).toBe('active');
+  });
+
+  it("ignores start() when another tour holds the lock with concurrency: 'drop'", async () => {
+    const a = make('a');
+    const b = make('b', { behavior: { concurrency: 'drop' } });
+
+    const bStart = vi.fn();
+    b.on('tour:start', bStart);
+
+    await a.start();
+    await b.start();
+    expect(a.getState().status).toBe('active');
+    expect(b.getState().status).toBe('idle');
+
+    await a.complete();
+    await Promise.resolve();
+    expect(bStart).not.toHaveBeenCalled();
+    expect(b.getState().status).toBe('idle');
+  });
+
+  it('keeps only the latest tour when multiple replace starts fire back-to-back', async () => {
+    const a = make('tab-a', { behavior: { concurrency: 'replace' } });
+    const b = make('tab-b', { behavior: { concurrency: 'replace' } });
+    const c = make('tab-c', { behavior: { concurrency: 'replace' } });
+
+    await a.start();
+    await Promise.all([b.start(), c.start()]);
+
+    expect(a.getState().status).toBe('idle');
+    expect(b.getState().status).toBe('idle');
+    expect(c.getState().status).toBe('active');
+  });
 });
 
 describe('zero-size targets', () => {

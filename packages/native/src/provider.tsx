@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { I18nManager } from 'react-native';
 import { WalkLoomEngine, type WalkLoomConfig } from '@walkloom/core';
 import { ViewRegistry } from './registry';
 import { createNativePlatform, type NativeMeasureFn, type NativeScrollFn } from './platform';
@@ -22,6 +23,7 @@ interface WalkLoomNativeContextValue {
   insets: TooltipInsets;
   svg: SvgModule | null;
   modalOpen: boolean;
+  isRTL: boolean;
   engines: Map<string, WalkLoomEngine>;
   registerEngine(id: string, engine: WalkLoomEngine): void;
   unregisterEngine(id: string, engine: WalkLoomEngine): void;
@@ -60,6 +62,12 @@ export interface WalkLoomNativeProviderProps {
    * whatever state opens your sheet.
    */
   modalOpen?: boolean;
+  /**
+   * Override right-to-left layout mirroring. Defaults to `I18nManager.isRTL`.
+   * Useful for live in-app language switching (Arabic, Urdu, Hebrew) without
+   * restarting the native binary.
+   */
+  isRTL?: boolean;
 }
 
 export function WalkLoomNativeProvider({
@@ -70,7 +78,9 @@ export function WalkLoomNativeProvider({
   insets,
   svg = null,
   modalOpen = false,
+  isRTL,
 }: WalkLoomNativeProviderProps) {
+  const resolvedRTL = isRTL ?? Boolean(I18nManager?.isRTL);
   const [registry] = useState(() => new ViewRegistry());
   const [engines] = useState(() => new Map<string, WalkLoomEngine>());
 
@@ -92,6 +102,7 @@ export function WalkLoomNativeProvider({
       insets: mergedInsets,
       svg,
       modalOpen,
+      isRTL: resolvedRTL,
       engines,
       registerEngine(id, engine) {
         engines.set(id, engine);
@@ -100,7 +111,7 @@ export function WalkLoomNativeProvider({
         if (engines.get(id) === engine) engines.delete(id);
       },
     }),
-    [registry, engines, measure, scrollTo, mergedTheme, mergedInsets, svg, modalOpen],
+    [registry, engines, measure, scrollTo, mergedTheme, mergedInsets, svg, modalOpen, resolvedRTL],
   );
   return <WalkLoomNativeContext.Provider value={value}>{children}</WalkLoomNativeContext.Provider>;
 }

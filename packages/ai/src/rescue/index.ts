@@ -6,6 +6,7 @@ export type {
   PacingSkipInfo,
 } from './pacing';
 export { RescueWatcher, attachRescue, scoreRescueCandidate } from './rescue';
+export { attachFormErrorRescue } from './form-error';
 export type {
   FrustrationKind,
   FrustrationSignal,
@@ -13,3 +14,9 @@ export type {
   RescueOptions,
   RescueTourCandidate,
 } from './rescue';
+export type {
+  FormErrorOffer,
+  FormErrorRescueHandle,
+  FormErrorRescueOptions,
+  FormErrorRule,
+} from './form-error';

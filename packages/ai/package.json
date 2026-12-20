@@ -76,6 +76,16 @@
         "types": "./dist/assistant.d.cts",
         "default": "./dist/assistant.cjs"
       }
+    },
+    "./webmcp": {
+      "import": {
+        "types": "./dist/webmcp.d.ts",
+        "default": "./dist/webmcp.js"
+      },
+      "require": {
+        "types": "./dist/webmcp.d.cts",
+        "default": "./dist/webmcp.cjs"
+      }
     }
   },
   "files": [

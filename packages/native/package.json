@@ -16,6 +16,36 @@
         "types": "./dist/index.d.cts",
         "default": "./dist/index.cjs"
       }
+    },
+    "./expo-av": {
+      "import": {
+        "types": "./dist/expo-av.d.ts",
+        "default": "./dist/expo-av.js"
+      },
+      "require": {
+        "types": "./dist/expo-av.d.cts",
+        "default": "./dist/expo-av.cjs"
+      }
+    },
+    "./react-native-sound": {
+      "import": {
+        "types": "./dist/react-native-sound.d.ts",
+        "default": "./dist/react-native-sound.js"
+      },
+      "require": {
+        "types": "./dist/react-native-sound.d.cts",
+        "default": "./dist/react-native-sound.cjs"
+      }
+    },
+    "./async-storage": {
+      "import": {
+        "types": "./dist/async-storage.d.ts",
+        "default": "./dist/async-storage.js"
+      },
+      "require": {
+        "types": "./dist/async-storage.d.cts",
+        "default": "./dist/async-storage.cjs"
+      }
     }
   },
   "files": [

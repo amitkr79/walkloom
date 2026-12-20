@@ -118,3 +118,12 @@ export type {
   IndexSiteOptions,
   IndexSiteReport,
 } from './index-site';
+
+export { healTourSelectors, applyHealPatches, formatHealReport } from './heal';
+export type { HealCandidate, HealOptions, HealPatch, HealReport, HealUnresolved } from './heal';
+
+export { evalIntents, formatEvalReport } from './eval';
+export type { EvalIssue, EvalOptions, EvalReport } from './eval';
+
+export { parseSitemapXml, ingestMarkdownToSnippets, mergeSnippetsIntoSiteIndex } from './ingest';
+export type { ParseSitemapOptions } from './ingest';

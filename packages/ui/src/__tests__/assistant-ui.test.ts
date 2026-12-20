@@ -181,3 +181,160 @@ describe('streamed answers', () => {
     expect(document.querySelector('.walkloom-ask__card')!.textContent).toBe('No guide');
   });
 });
+
+describe('Phase 2 built-in assistant UI polish', () => {
+  it('renders clarifying micro-thread chips and resolves straight to startIntentById', async () => {
+    const startIntentById = vi.fn().mockResolvedValue({
+      status: 'matched',
+      title: 'Renew Personal License',
+      prerequisites: [],
+      steps: [{}],
+      citations: [],
+      suggestions: [],
+    });
+    const nav = createMockNavigator();
+    nav.startIntentById = startIntentById;
+
+    let step = 0;
+    const clarification = {
+      begin: () => ({
+        status: 'clarifying' as const,
+        activeRule: {
+          question: 'Personal or commercial?',
+          options: [
+            { label: 'Personal', value: 'personal' },
+            { label: 'Commercial', value: 'commercial' },
+          ],
+        },
+        turns: [],
+        maxTurns: 3,
+      }),
+      answer: (val: string) => {
+        step++;
+        return {
+          status: 'resolved' as const,
+          activeRule: null,
+          turns: [{ question: 'Personal or commercial?', answer: val }],
+          resolvedIntentId: `renew-${val}`,
+          maxTurns: 3,
+        };
+      },
+      reset: vi.fn(),
+    };
+
+    const ui = attachAssistant(nav, { clarification });
+    cleanups.push(() => ui.destroy());
+
+    ui.open();
+    const input = document.querySelector<HTMLInputElement>('.walkloom-ask__input')!;
+    input.value = 'renew license';
+    document
+      .querySelector('.walkloom-ask__form')!
+      .dispatchEvent(new Event('submit', { cancelable: true }));
+
+    await vi.waitFor(() => {
+      expect(document.querySelector('[data-assistant-clarify="card"]')?.textContent).toContain(
+        'Personal or commercial?',
+      );
+    });
+
+    document
+      .querySelector<HTMLButtonElement>('[data-assistant-clarify-option="personal"]')!
+      .click();
+
+    await vi.waitFor(() => {
+      expect(step).toBe(1);
+      expect(startIntentById).toHaveBeenCalledWith('renew-personal');
+    });
+  });
+
+  it('wires Voice-In mic button, consequential safety badge, permission-denied card, and rescue toast', async () => {
+    const startIntentById = vi.fn().mockResolvedValue({
+      status: 'matched',
+      title: 'Compress PDF',
+      prerequisites: [],
+      steps: [{}],
+      citations: [],
+      suggestions: [],
+    });
+    const nav = createMockNavigator();
+    nav.startIntentById = startIntentById;
+
+    let emitResult: ((r: { transcript: string; isFinal: boolean }) => void) | null = null;
+    const voiceInput = {
+      isSupported: () => true,
+      start: (cb: { onResult: (r: { transcript: string; isFinal: boolean }) => void }) => {
+        emitResult = cb.onResult;
+      },
+      stop: vi.fn(),
+      cancel: vi.fn(),
+    };
+
+    const ui = attachAssistant(nav, { voiceInput });
+    cleanups.push(() => ui.destroy());
+
+    ui.open();
+    const micBtn = document.querySelector<HTMLButtonElement>('[data-assistant-action="mic"]')!;
+    expect(micBtn).toBeTruthy();
+    micBtn.click();
+    expect(micBtn.getAttribute('aria-pressed')).toBe('true');
+
+    emitResult!({ transcript: 'Renew License', isFinal: true });
+    await vi.waitFor(() => {
+      expect(document.querySelector('.walkloom-ask__input')).toBeTruthy();
+    });
+
+    // Consequential safety badge on Step-0 card
+    nav.emit({
+      status: 'preparing',
+      match: {
+        status: 'matched',
+        title: 'Approve Invoice',
+        intent: { id: 'approve-invoice', consequential: true },
+        prerequisites: [],
+        steps: [{}],
+        citations: [],
+        suggestions: [],
+      },
+    });
+    expect(document.querySelector('[data-assistant-badge="consequential"]')?.textContent).toBe(
+      'Manual confirmation required',
+    );
+
+    // RBAC permission-denied warning card
+    nav.emit({
+      status: 'permission-denied',
+      match: {
+        status: 'permission-denied',
+        title: 'Delete Workspace',
+        prerequisites: [],
+        steps: [],
+        citations: [],
+        suggestions: [],
+        missingPermissions: ['workspace:delete'],
+        message: 'Only Owners can delete workspaces.',
+      },
+    });
+    expect(document.querySelector('[data-assistant-permission="denied"]')?.textContent).toContain(
+      'Only Owners can delete workspaces.',
+    );
+
+    // Form Error Rescue toast -> launch guide
+    const dismiss = vi.fn();
+    ui.showErrorRescue({
+      fieldLabel: 'Address Proof',
+      message: 'File too large',
+      hint: 'Upload a PDF under 2 MB.',
+      guideId: 'compress-pdf',
+      dismiss,
+    });
+    expect(document.querySelector('[data-assistant-rescue="toast"]')?.textContent).toContain(
+      'Upload a PDF under 2 MB.',
+    );
+    document.querySelector<HTMLButtonElement>('[data-assistant-action="rescue-guide"]')!.click();
+    await vi.waitFor(() => {
+      expect(startIntentById).toHaveBeenCalledWith('compress-pdf');
+    });
+    expect(document.querySelector('[data-assistant-rescue="toast"]')).toBeNull();
+  });
+});

@@ -118,3 +118,7 @@ export const AccessibilityInfo = {
   isReduceMotionEnabled: () => Promise.resolve(false),
   addEventListener: () => ({ remove: () => {} }),
 };
+
+export const I18nManager = {
+  isRTL: false,
+};

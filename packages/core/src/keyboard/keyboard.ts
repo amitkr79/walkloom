@@ -127,12 +127,15 @@ export class KeyboardManager {
       }
     };
 
+    if (typeof document === 'undefined') return;
     document.addEventListener('keydown', this.listener, true);
   }
 
   detach(): void {
     if (this.listener) {
-      document.removeEventListener('keydown', this.listener, true);
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('keydown', this.listener, true);
+      }
       this.listener = null;
     }
     this.releaseFocusTrap();

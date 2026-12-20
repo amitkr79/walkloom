@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import {
   TourOverlay,
+  TourScreen,
   TourTooltip,
   useNativeEngine,
   useNativeTour,
@@ -10,6 +11,14 @@ import {
 import { profileTour } from '../../tours/home';
 
 export default function Profile() {
+  return (
+    <TourScreen name="profile">
+      <ProfileContent />
+    </TourScreen>
+  );
+}
+
+function ProfileContent() {
   const engine = useNativeEngine(profileTour);
   const tour = useNativeTour(engine);
   const [name, setName] = useState('');

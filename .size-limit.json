@@ -4,13 +4,13 @@
     "path": "packages/core/dist/index.js",
     "import": "*",
     "ignore": ["@floating-ui/dom"],
-    "limit": "18.1 KB"
+    "limit": "18.5 KB"
   },
   {
     "name": "@walkloom/core (with floating-ui)",
     "path": "packages/core/dist/index.js",
     "import": "*",
-    "limit": "24.6 KB"
+    "limit": "25.0 KB"
   },
   {
     "name": "@walkloom/core/lite",
@@ -104,7 +104,7 @@
     "path": "packages/ui/dist/assistant.js",
     "import": "*",
     "ignore": ["@walkloom/core"],
-    "limit": "4.5 KB"
+    "limit": "5.0 KB"
   },
   {
     "name": "@walkloom/react",
@@ -209,7 +209,7 @@
       "openai",
       "@huggingface/transformers"
     ],
-    "limit": "7.2 KB"
+    "limit": "7.8 KB"
   },
   {
     "name": "@walkloom/ai/assistant",
@@ -222,7 +222,7 @@
       "openai",
       "@huggingface/transformers"
     ],
-    "limit": "6.3 KB"
+    "limit": "8.8 KB"
   },
   {
     "name": "@walkloom/analytics",
@@ -260,6 +260,6 @@
   {
     "name": "@walkloom/devtools (builder IIFE, everything)",
     "path": "packages/devtools/dist/builder.global.js",
-    "limit": "66.5 KB"
+    "limit": "67.0 KB"
   }
 ]

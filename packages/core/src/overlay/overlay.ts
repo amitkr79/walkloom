@@ -284,7 +284,7 @@ export class OverlayManager {
   private morphTimer: ReturnType<typeof setTimeout> | null = null;
   private resizeObserver: ResizeObserver | null = null;
   private tracking = false;
-  private container: HTMLElement = document.body;
+  private container: HTMLElement | null = typeof document !== 'undefined' ? document.body : null;
   private cameraDuration: number;
   private cameraEasing: string;
   private cameraPushIn = 0;
@@ -424,7 +424,7 @@ export class OverlayManager {
   }
 
   getContainer(): HTMLElement {
-    return this.container;
+    return (this.container ??= document.body);
   }
 
   private get reducedMotion(): boolean {
@@ -501,7 +501,7 @@ export class OverlayManager {
 
     svg.append(defs, backdrop);
     svg.addEventListener('click', this.handleOverlayClick);
-    this.container.appendChild(svg);
+    (this.container ??= document.body).appendChild(svg);
     this.svg = svg;
 
     // SVG masks don't apply to backdrop-filter, so blur lives on its own layer,

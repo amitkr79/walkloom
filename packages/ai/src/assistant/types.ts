@@ -54,6 +54,17 @@ export interface NavigatorStep extends StepConfig {
   fallbackQuery?: string;
 }
 
+export interface NavigatorUserContext {
+  roles?: string[];
+  permissions?: string[];
+}
+
+export interface IntentAccessResult {
+  allowed: boolean;
+  missingPermissions: string[];
+  requiredRoles: string[];
+}
+
 export interface VerifiedIntent {
   id: string;
   title: string;
@@ -65,6 +76,16 @@ export interface VerifiedIntent {
   steps: NavigatorStep[];
   sourceRoute?: string;
   sourceHeading?: string;
+  /** RBAC permissions required to execute this workflow (all must be present). */
+  requiredPermissions?: string[];
+  /** Allowed roles (at least one must match when provided). */
+  roles?: string[];
+  /** Optional safe alternative intent when access is denied (e.g. "Request Approval"). */
+  fallbackIntentId?: string;
+  /** Honest explanation shown when the user lacks role/permission. */
+  permissionDeniedMessage?: string;
+  /** Marks high-impact workflows (submit/pay/delete/approve) for confirmation badges & WebMCP hints. */
+  consequential?: boolean;
 }
 
 export interface SerializedIntentVector {
@@ -93,7 +114,7 @@ export interface NavigatorSuggestion {
 export type NavigatorMatchTier = 'tier1-vector' | 'tier1-lexical' | 'tier2-proxy' | 'none';
 
 export interface NavigatorMatchResult {
-  status: 'matched' | 'unverified';
+  status: 'matched' | 'unverified' | 'permission-denied';
   confidence: number;
   tier: NavigatorMatchTier;
   query: string;
@@ -105,6 +126,12 @@ export interface NavigatorMatchResult {
   citations: VerifiedCitation[];
   suggestions: NavigatorSuggestion[];
   message?: string;
+  /** Set when access check blocked an intent (even if redirected to `fallbackIntentId`). */
+  blockedIntentId?: string;
+  /** Missing permissions when `status === 'permission-denied'` or redirected via fallback. */
+  missingPermissions?: string[];
+  /** Required roles when `status === 'permission-denied'` or redirected via fallback. */
+  requiredRoles?: string[];
 }
 
 export interface ProxyEscalationRequest {
