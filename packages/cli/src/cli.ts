@@ -6,6 +6,7 @@ import { join, basename, extname, dirname } from 'node:path';
 // AI-backed commands are imported on demand (see `generate`/`compile`), so
 // init/validate/migrate/check and --help don't pay to load @walkloom/ai.
 import type { AIProvider } from '@walkloom/ai';
+import type { IntentsManifest, SiteIndex } from '@walkloom/ai/assistant';
 import type { BuiltinProviderName } from '@walkloom/ai/build';
 import type { GlossaryEntry } from '@walkloom/ai/localization';
 import { generateTourCode, CODEGEN_TARGETS, type CodegenTarget } from '@walkloom/devtools/codegen';
@@ -23,6 +24,9 @@ import type { WalkLoomConfig } from '@walkloom/core';
 import type { ReviewCommand } from './review';
 import { buildVoiceAssets, formatVoiceBuildReport, type TTSProviderName } from './voice';
 import { checkSiteIndex, formatIndexCheckReport, formatIndexReport, indexSite } from './index-site';
+import { applyHealPatches, formatHealReport, healTourSelectors, type HealCandidate } from './heal';
+import { evalIntents, formatEvalReport } from './eval';
+import { ingestMarkdownToSnippets, mergeSnippetsIntoSiteIndex, parseSitemapXml } from './ingest';
 
 // Read from package.json (one level up from both src/ and dist/) so it never drifts.
 const VERSION = (createRequire(import.meta.url)('../package.json') as { version: string }).version;
@@ -41,6 +45,9 @@ Usage:
   walkloom compile <tour.json|dir>... --out <dir> [--provider claude|gemini|openai] [--tone <tone>] [--language <code>] [--locales es,fr] [--glossary <file>] [--tm <file>] [--url <app-url>] [--sourcemap] [--adaptive] [--json]
   walkloom voice <tour.json|dir>... --out <dir> [--provider openai|gemini|elevenlabs] [--voice <id>] [--language <code>] [--format mp3|wav] [--force] [--json]
   walkloom index --url <app-url> [--routes /a,/b] [--out tour.site-index.json] [--intents tour.intents.json] [--max-pages <n>] [--check] [--json]
+  walkloom heal <tour.json> --dom <snapshot.json> [--out <file>] [--json]
+  walkloom eval <intents.json> [--dom <site-index.json>] [--json]
+  walkloom ingest <file.md|sitemap.xml> [--out tour.site-index.json] [--routes /route] [--json]
   walkloom check --url <app-url> <tour.json>... [--timeout <ms>] [--deep] [--json] [--no-strict]
   walkloom build --url <app-url> [tour.json]
   walkloom devtools [app-url] [--fresh] [--profile <dir>] [--wait <seconds>] [--no-auto-open]
@@ -64,6 +71,9 @@ Commands:
   compile   Fill copy, translate, resolve targets & emit sourcemaps at build time
   voice     Synthesize build-time step audio + WebVTT captions + voice.manifest.json
   index     Crawl routes for knowledge & anchors (tour.site-index.json) or verify --check in CI
+  heal      Detect drifted selectors against a DOM/site-index snapshot and propose patches
+  eval      Run CI trust scorecard: citation coverage, RBAC integrity, PII leaks & refusals
+  ingest    Ingest Markdown SOPs/FAQs or XML sitemaps into tour.site-index.json
   check     Open the app and verify every step target still resolves; exits 1
             on failures (needs Playwright installed)
   build     Open the visual builder on your running app; Save writes the file
@@ -717,6 +727,74 @@ export async function run(
           log(`Updated ${values.out}`);
         }
         return code;
+      }
+
+      case 'heal': {
+        const tourFile = files[0];
+        if (!tourFile)
+          throw new UsageError('Usage: walkloom heal <tour.json> --dom <snapshot.json>');
+        if (!values.dom) throw new UsageError('walkloom heal requires --dom <snapshot.json>');
+        const tour = await readJSONFile<WalkLoomConfig>(tourFile);
+        const snap = await readJSONFile<Record<string, unknown>>(values.dom);
+        let candidates: HealCandidate[] = [];
+        if (Array.isArray(snap)) {
+          candidates = snap as unknown as HealCandidate[];
+        } else if (snap['routes'] && typeof snap['routes'] === 'object') {
+          for (const entry of Object.values(
+            snap['routes'] as Record<string, { anchors?: HealCandidate[] }>,
+          )) {
+            if (Array.isArray(entry.anchors)) candidates.push(...entry.anchors);
+          }
+        } else if (Array.isArray(snap['anchors'])) {
+          candidates = snap['anchors'] as HealCandidate[];
+        }
+        const report = healTourSelectors(tour, candidates);
+        if (values.out && report.healed.length > 0) {
+          const patched = applyHealPatches(tour, report);
+          await mkdir(dirname(values.out), { recursive: true });
+          await writeFile(values.out, JSON.stringify(patched, null, 2) + '\n');
+        }
+        log(values.json ? JSON.stringify(report, null, 2) : formatHealReport(report));
+        return report.ok ? 0 : 1;
+      }
+
+      case 'eval': {
+        const intentsFile = files[0];
+        if (!intentsFile)
+          throw new UsageError('Usage: walkloom eval <intents.json> [--dom <site-index.json>]');
+        const manifest = await readJSONFile<Record<string, unknown>>(intentsFile);
+        const siteIndex = values.dom ? await readJSONFile<SiteIndex>(values.dom) : null;
+        const report = await evalIntents(manifest as unknown as IntentsManifest, { siteIndex });
+        log(values.json ? JSON.stringify(report, null, 2) : formatEvalReport(report));
+        return report.ok ? 0 : 1;
+      }
+
+      case 'ingest': {
+        const srcFile = files[0];
+        if (!srcFile)
+          throw new UsageError(
+            'Usage: walkloom ingest <file.md|sitemap.xml> [--out tour.site-index.json]',
+          );
+        const content = await readFile(srcFile, 'utf8');
+        if (extname(srcFile).toLowerCase() === '.xml') {
+          const routes = parseSitemapXml(content);
+          log(values.json ? JSON.stringify({ routes }, null, 2) : routes.join('\n'));
+          return 0;
+        }
+        const outFile = values.out ?? 'tour.site-index.json';
+        const route =
+          values.routes?.split(',')[0]?.trim() || `/${basename(srcFile, extname(srcFile))}`;
+        const existing = (await exists(outFile)) ? await readJSONFile<SiteIndex>(outFile) : null;
+        const snippets = ingestMarkdownToSnippets(content, { route });
+        const merged = mergeSnippetsIntoSiteIndex(existing, snippets);
+        await mkdir(dirname(outFile), { recursive: true });
+        await writeFile(outFile, JSON.stringify(merged, null, 2) + '\n');
+        log(
+          values.json
+            ? JSON.stringify({ out: outFile, snippetsAdded: snippets.length, route }, null, 2)
+            : `Ingested ${snippets.length} snippet(s) from ${srcFile} -> ${outFile} (${route})`,
+        );
+        return 0;
       }
 
       default:
