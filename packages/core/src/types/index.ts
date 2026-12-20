@@ -393,10 +393,13 @@ export interface BehaviorConfig extends StepBehaviorOptions {
   targetTimeout?: number;
   targetRetryInterval?: number;
   /**
-   * `'queue'` (default): a tour started while another is running waits and
-   * starts when that one ends. `'parallel'`: run alongside other tours.
+   * What happens when a tour starts while another is already running:
+   * - `'queue'` (default): wait in FIFO order and start when the running tour ends.
+   * - `'replace'`: evict the running tour and drop stale queued waiters (best for rapid tab/route switching).
+   * - `'drop'`: silently ignore `start()` while another tour holds the lock.
+   * - `'parallel'`: run alongside other tours.
    */
-  concurrency?: 'queue' | 'parallel';
+  concurrency?: 'queue' | 'replace' | 'drop' | 'parallel';
   /**
    * Replace the default keys per action, e.g. `{ next: ['ArrowRight', 'n'], close: ['Escape', 'Shift+Q'] }`.
    * Modifiers: `Ctrl`, `Alt`, `Shift`, `Meta`. An empty array disables the action.

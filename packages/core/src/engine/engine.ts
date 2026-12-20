@@ -24,7 +24,14 @@ import { KeyboardManager } from '../keyboard/keyboard';
 import { PersistenceManager, type TourProgressData } from '../storage/storage';
 import { ActionWatcher, normalizeAction } from '../actions/action';
 import { crossFrameAnchor, isCrossFrame, scrollDeepIntoView } from '../targeting/deep';
-import { acquireTourLock, cancelLockWait, lockHolder, releaseTourLock } from './tour-lock';
+import {
+  acquireTourLock,
+  cancelLockWait,
+  lockHolder,
+  registerLockEvictor,
+  releaseTourLock,
+  replaceTourLock,
+} from './tour-lock';
 
 let tourIdCounter = 0;
 
@@ -173,18 +180,17 @@ export class WalkLoomEngine {
     }
     if (this.destroyed || token !== this.startToken || this.state.status === 'active') return;
 
-    // One visible tour at a time: a later start waits for the running tour.
-    if (this.config.behavior?.concurrency !== 'parallel') {
-      const lock = acquireTourLock(this);
-      if (lock !== true) {
-        this.queued = true;
-        const holder = lockHolder() as WalkLoomEngine | null;
-        this.emitter.emit('tour:queued', {
-          tourId: this.state.id,
-          behind: holder?.state.id ?? '',
-        });
-        const acquired = await lock;
-        this.queued = false;
+    // One visible tour at a time (unless `concurrency: 'parallel'`).
+    const concurrency = this.config.behavior?.concurrency ?? 'queue';
+    if (concurrency !== 'parallel') {
+      const evict = () => this.stop('replaced');
+      if (concurrency === 'drop') {
+        const holder = lockHolder();
+        if (holder !== null && holder !== this) return;
+        const lock = acquireTourLock(this, evict);
+        if (lock !== true) return;
+      } else if (concurrency === 'replace') {
+        const acquired = await replaceTourLock(this, evict);
         if (!acquired) return;
         if (
           this.destroyed ||
@@ -193,6 +199,29 @@ export class WalkLoomEngine {
         ) {
           releaseTourLock(this);
           return;
+        }
+        registerLockEvictor(this, evict);
+      } else {
+        const lock = acquireTourLock(this, evict);
+        if (lock !== true) {
+          this.queued = true;
+          const holder = lockHolder() as WalkLoomEngine | null;
+          this.emitter.emit('tour:queued', {
+            tourId: this.state.id,
+            behind: holder?.state.id ?? '',
+          });
+          const acquired = await lock;
+          this.queued = false;
+          if (!acquired) return;
+          if (
+            this.destroyed ||
+            token !== this.startToken ||
+            (this.state.status as TourStatus) === 'active'
+          ) {
+            releaseTourLock(this);
+            return;
+          }
+          registerLockEvictor(this, evict);
         }
       }
     }
@@ -588,6 +617,7 @@ export class WalkLoomEngine {
     this.state.completedAt = null;
     this.state.progress = { current: 0, total: steps.length, percentage: 0 };
     this.setStatus('idle');
+    releaseTourLock(this);
     this.notifySubscribers();
   }
 
@@ -1277,11 +1307,16 @@ export class WalkLoomEngine {
       this.previousFocusedElement.focus();
       this.previousFocusedElement = null;
     }
+
+    // Release the global lock AFTER overlay.hide() and teardown finish so
+    // the next tour can never mount an overlay while this one is still visible.
+    if (this.state.status !== 'active' && this.state.status !== 'paused') {
+      releaseTourLock(this);
+    }
   }
 
   private setStatus(status: TourStatus): void {
     this.state.status = status;
-    if (status !== 'active' && status !== 'paused') releaseTourLock(this);
     this.snapshot = null;
     this.emitter.emit('state:change', { state: this.getState() });
   }

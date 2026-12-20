@@ -6,20 +6,24 @@
  * `overflow: hidden` would otherwise paint over a plain absolutely-positioned
  * view.
  *
- * That has one consequence: React Native modals are separate native windows,
- * so an overlay in a Modal and a host app's own Modal or bottom sheet have no
- * defined z-order between them. For a step whose target lives inside a sheet,
- * use `hostMode="inline"` (or `"auto"` with the provider's `modalOpen` flag),
- * which renders the overlay in the normal view tree instead.
+ * Android API 35 (target SDK 35) note: edge-to-edge layouts can place even a
+ * `Modal` host at a non-zero window offset. We measure the host container's
+ * origin on both `inline` hosts and Android `modal` hosts and shift the target
+ * rect into host-local coordinates.
+ *
+ * For a step whose target lives inside the host app's own Modal or bottom
+ * sheet, use `hostMode="inline"` (or `"auto"` with the provider's `modalOpen`
+ * flag), which renders the overlay in the normal view tree instead.
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import {
+  AccessibilityInfo,
   Animated,
   Dimensions,
   Modal,
+  Platform,
   Pressable,
   View,
-  AccessibilityInfo,
   type LayoutChangeEvent,
 } from 'react-native';
 import type { WalkLoomEngine } from '@walkloom/core';
@@ -28,6 +32,13 @@ import { useTargetRect } from '../hooks/use-target-rect';
 import { useBackHandler } from '../hooks/use-back-handler';
 import { Spotlight, type SpotlightShape } from './spotlight';
 import { defaultNativeTheme } from '../theme';
+import {
+  applyRectOffset,
+  getNativeStepMeta,
+  toHostRelativeRect,
+  type OverlayTransitionMode,
+} from '../types';
+import { useMorphingRect, type SpotlightMorphDriver } from '../morph';
 
 /**
  * Where the overlay mounts.
@@ -57,8 +68,40 @@ export interface TourOverlayProps {
   shape?: SpotlightShape;
   /** Gap between the target and the cutout edge. Default 6. */
   padding?: number;
+  /** Highlight border ring colour (e.g. primary brand accent). Disabled if omitted. */
+  highlightBorderColor?: string;
+  /** Highlight border ring width (px). Default 3. */
+  highlightBorderWidth?: number;
+  /**
+   * Smoothly morph the spotlight cutout between step targets using
+   * `requestAnimationFrame` (or an injected `morphDriver` backed by
+   * `react-native-reanimated`). Default `false`.
+   */
+  morph?: boolean;
+  /** Spotlight morph duration in ms. Default `260`. */
+  morphDuration?: number;
+  /** Optional custom morph driver (e.g. `react-native-reanimated`). */
+  morphDriver?: SpotlightMorphDriver;
   /** Fade duration in ms. Default 220, matching the web theme. */
   duration?: number;
+  /**
+   * Animation cadence:
+   * - `'always'` (default): fade on open/close.
+   * - `'first-step'`: smooth entrance on tour start, instant between steps.
+   * - `'none'`: no backdrop animation.
+   */
+  transitionMode?: OverlayTransitionMode;
+  /**
+   * Show a transparent touch-blocking layer while `isPreparing` is true or
+   * while a step is active/measuring so users cannot accidentally scroll the
+   * underlying screen. Default `true`.
+   */
+  blockTouches?: boolean;
+  /**
+   * True while {@link useTourPreparation} is scrolling to top before step 0.
+   * Renders only the invisible touch-blocker until the tour turns active.
+   */
+  isPreparing?: boolean;
   /** Called when the dimmed area is tapped. */
   onPress?: () => void;
   /** Dismiss the tour on Android back. Default true. */
@@ -75,7 +118,15 @@ export function TourOverlay({
   radius = 12,
   shape = 'rect',
   padding = 6,
+  highlightBorderColor,
+  highlightBorderWidth = 3,
+  morph = false,
+  morphDuration = 260,
+  morphDriver,
   duration = 220,
+  transitionMode = 'always',
+  blockTouches = true,
+  isPreparing = false,
   onPress,
   dismissOnBack = true,
   hostMode = 'modal',
@@ -91,6 +142,7 @@ export function TourOverlay({
 
   const { state, rect, remeasure } = useTargetRect(engine);
   const visible = state.status === 'active';
+  const stepMeta = getNativeStepMeta(state.currentStep);
 
   const [size, setSize] = useState(() => {
     const w = Dimensions.get('window');
@@ -99,10 +151,21 @@ export function TourOverlay({
 
   const fade = useRef(new Animated.Value(0)).current;
   const [reduceMotion, setReduceMotion] = useState(false);
-  // Inline hosts are not at the window origin, but target rects are measured in
-  // window coordinates, so the cutout has to be shifted by the host's offset.
+  const hasEnteredRef = useRef(false);
+
+  // Measure host origin for inline hosts AND Android API 35+ edge-to-edge modals.
+  const needsOriginCalibration = inline || Platform.OS === 'android';
   const hostRef = useRef<HostHandle | null>(null);
   const [origin, setOrigin] = useState({ x: 0, y: 0 });
+
+  const calibrateOrigin = useCallback(() => {
+    if (!needsOriginCalibration) return;
+    hostRef.current?.measureInWindow?.((x: number, y: number) => {
+      if (typeof x === 'number' && typeof y === 'number') {
+        setOrigin((prev) => (prev.x === x && prev.y === y ? prev : { x, y }));
+      }
+    });
+  }, [needsOriginCalibration]);
 
   useEffect(() => {
     let alive = true;
@@ -115,12 +178,35 @@ export function TourOverlay({
   }, []);
 
   useEffect(() => {
+    if (!visible) {
+      hasEnteredRef.current = false;
+      fade.setValue(0);
+      return;
+    }
+
+    const skipAnim =
+      reduceMotion ||
+      transitionMode === 'none' ||
+      (transitionMode === 'first-step' && hasEnteredRef.current);
+
+    if (skipAnim) {
+      fade.setValue(opacity);
+      hasEnteredRef.current = true;
+      return;
+    }
+
+    hasEnteredRef.current = true;
     Animated.timing(fade, {
-      toValue: visible ? opacity : 0,
-      duration: reduceMotion ? 0 : duration,
+      toValue: opacity,
+      duration,
       useNativeDriver: true,
     }).start();
-  }, [visible, opacity, duration, reduceMotion, fade]);
+  }, [visible, opacity, duration, reduceMotion, transitionMode, fade]);
+
+  // Re-calibrate host origin on step transitions in case system bars or layout shifted.
+  useEffect(() => {
+    if (visible) calibrateOrigin();
+  }, [visible, state.currentStepIndex, calibrateOrigin]);
 
   // The host is its own layout root; use its measured size, not the window's,
   // so rotation and split-screen stay correct.
@@ -130,37 +216,102 @@ export function TourOverlay({
       setSize((prev) =>
         prev.width === width && prev.height === height ? prev : { width, height },
       );
-      if (inline) {
-        hostRef.current?.measureInWindow?.((x: number, y: number) =>
-          setOrigin((prev) => (prev.x === x && prev.y === y ? prev : { x, y })),
-        );
-      }
+      calibrateOrigin();
       remeasure();
     },
-    [remeasure, inline],
+    [remeasure, calibrateOrigin],
   );
 
   const dismiss = useCallback(() => engine.skip(), [engine]);
   useBackHandler(visible && dismissOnBack, dismiss);
 
-  if (!visible) return null;
+  const effectivePadding = stepMeta.highlightPadding ?? padding;
+  const effectiveRadius = stepMeta.borderRadius ?? radius;
+  const effectiveShape = stepMeta.shape ?? shape;
+  const effectiveBorderColor = stepMeta.spotlightBorderColor ?? highlightBorderColor;
+  const effectiveBorderWidth = stepMeta.spotlightBorderWidth ?? highlightBorderWidth;
 
-  // Window-space rect → host-space, so an inline host draws the hole in the
-  // right place. A Modal host sits at the window origin, so this is a no-op.
-  const localRect =
-    rect && (origin.x || origin.y) ? { ...rect, x: rect.x - origin.x, y: rect.y - origin.y } : rect;
+  const offsetRect = rect
+    ? applyRectOffset(rect, stepMeta.highlightOffsetX, stepMeta.highlightOffsetY)
+    : null;
+  const rawLocalRect = offsetRect ? toHostRelativeRect(offsetRect, origin) : null;
+  // Keep hook unconditionally above early returns.
+  const localRect = useMorphingRect(visible ? rawLocalRect : null, {
+    enabled: morph && visible,
+    duration: morphDuration,
+    reduceMotion,
+    driver: morphDriver,
+  });
+
+  // Phase 1 preparation: block touches invisibly while scrolling to top.
+  if (isPreparing && !visible) {
+    if (!blockTouches) return null;
+    const blocker = (
+      <View
+        ref={hostRef as Ref<never>}
+        style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          backgroundColor: 'transparent',
+          zIndex: 999998,
+          elevation: 999,
+        }}
+        pointerEvents="auto"
+      />
+    );
+    if (inline) return blocker;
+    return (
+      <Modal
+        visible
+        transparent
+        animationType="none"
+        statusBarTranslucent
+        presentationStyle="overFullScreen"
+      >
+        {blocker}
+      </Modal>
+    );
+  }
+
+  if (!visible) return null;
 
   const body = (
     <Animated.View
       ref={hostRef as Ref<never>}
       style={
         inline
-          ? { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: fade }
+          ? {
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              zIndex: 999999,
+              elevation: 1000,
+              opacity: fade,
+            }
           : { flex: 1, opacity: fade }
       }
       onLayout={onLayout}
       pointerEvents="box-none"
     >
+      {blockTouches ? (
+        <View
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: 'transparent',
+          }}
+          pointerEvents="auto"
+        />
+      ) : null}
+
       <Pressable
         style={{ position: 'absolute', top: 0, left: 0, width: size.width, height: size.height }}
         onPress={onPress}
@@ -168,18 +319,22 @@ export function TourOverlay({
         // The cutout is decorative; the tooltip carries the announcement.
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
+        pointerEvents={blockTouches || onPress ? 'auto' : 'none'}
       >
         <Spotlight
           rect={localRect}
           width={size.width}
           height={size.height}
           color={color ?? theme.overlay}
-          radius={radius}
-          shape={shape}
-          padding={padding}
+          radius={effectiveRadius}
+          shape={effectiveShape}
+          padding={effectivePadding}
           svg={svg}
+          borderColor={effectiveBorderColor}
+          borderWidth={effectiveBorderWidth}
         />
       </Pressable>
+
       <View style={{ flex: 1 }} pointerEvents="box-none">
         {children}
       </View>

@@ -22,7 +22,7 @@ export interface SvgModule {
 export type SpotlightShape = 'rect' | 'circle';
 
 export interface SpotlightProps {
-  /** Target bounds in window coordinates, or null for a full dim. */
+  /** Target bounds in host-local coordinates, or null for a full dim. */
   rect: PlatformRect | null;
   width: number;
   height: number;
@@ -33,10 +33,18 @@ export interface SpotlightProps {
   /** Gap between the target's bounds and the cutout edge. */
   padding?: number;
   svg?: SvgModule | null;
+  /** Optional glowing/accent border ring colour drawn around the cutout. */
+  borderColor?: string;
+  /** Border ring width (px). Default 3 when `borderColor` is provided. */
+  borderWidth?: number;
 }
 
-/** Cutout geometry, clamped to the screen. */
-function cutout(rect: PlatformRect, padding: number, shape: SpotlightShape) {
+/** Cutout geometry. */
+export function computeSpotlightHole(
+  rect: PlatformRect,
+  padding: number,
+  shape: SpotlightShape,
+): { x: number; y: number; width: number; height: number; rx?: number } {
   if (shape === 'circle') {
     const cx = rect.x + rect.width / 2;
     const cy = rect.y + rect.height / 2;
@@ -68,6 +76,8 @@ export function Spotlight({
   shape = 'rect',
   padding = 6,
   svg,
+  borderColor,
+  borderWidth = 3,
 }: SpotlightProps) {
   const full = { position: 'absolute' as const, top: 0, left: 0, width, height };
 
@@ -75,7 +85,25 @@ export function Spotlight({
     return <View style={{ ...full, backgroundColor: color }} pointerEvents="none" />;
   }
 
-  const hole = cutout(rect, padding, shape);
+  const hole = computeSpotlightHole(rect, padding, shape);
+  const borderRadius = hole.rx ?? radius;
+
+  const ring = borderColor ? (
+    <View
+      pointerEvents="none"
+      style={{
+        position: 'absolute',
+        left: hole.x,
+        top: hole.y,
+        width: hole.width,
+        height: hole.height,
+        borderRadius,
+        borderWidth,
+        borderColor,
+        backgroundColor: 'transparent',
+      }}
+    />
+  ) : null;
 
   if (svg) {
     const Root = (svg.default ?? svg.Svg) as SvgPart;
@@ -84,37 +112,42 @@ export function Spotlight({
     const RectEl = svg.Rect as SvgPart;
 
     // White keeps the dim, black punches the hole through it.
-    return createElement(
-      Root,
-      { style: full, width, height, pointerEvents: 'none' },
-      createElement(
-        DefsEl,
-        { key: 'defs' },
-        createElement(
-          MaskEl,
-          { id: 'walkloom-spotlight' },
-          createElement(RectEl, { key: 'all', x: 0, y: 0, width, height, fill: 'white' }),
+    return (
+      <View style={full} pointerEvents="none">
+        {createElement(
+          Root,
+          { style: full, width, height, pointerEvents: 'none' },
+          createElement(
+            DefsEl,
+            { key: 'defs' },
+            createElement(
+              MaskEl,
+              { id: 'walkloom-spotlight' },
+              createElement(RectEl, { key: 'all', x: 0, y: 0, width, height, fill: 'white' }),
+              createElement(RectEl, {
+                key: 'hole',
+                x: hole.x,
+                y: hole.y,
+                width: hole.width,
+                height: hole.height,
+                rx: borderRadius,
+                ry: borderRadius,
+                fill: 'black',
+              }),
+            ),
+          ),
           createElement(RectEl, {
-            key: 'hole',
-            x: hole.x,
-            y: hole.y,
-            width: hole.width,
-            height: hole.height,
-            rx: hole.rx ?? radius,
-            ry: hole.rx ?? radius,
-            fill: 'black',
+            key: 'dim',
+            x: 0,
+            y: 0,
+            width,
+            height,
+            fill: color,
+            mask: 'url(#walkloom-spotlight)',
           }),
-        ),
-      ),
-      createElement(RectEl, {
-        key: 'dim',
-        x: 0,
-        y: 0,
-        width,
-        height,
-        fill: color,
-        mask: 'url(#walkloom-spotlight)',
-      }),
+        )}
+        {ring}
+      </View>
     );
   }
 
@@ -134,6 +167,7 @@ export function Spotlight({
       {regions.map((r, i) => (
         <View key={i} style={{ position: 'absolute', backgroundColor: color, ...r }} />
       ))}
+      {ring}
     </View>
   );
 }

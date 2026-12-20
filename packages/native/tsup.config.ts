@@ -1,7 +1,12 @@
 import { defineConfig } from 'tsup';
 
 export default defineConfig({
-  entry: ['src/index.ts'],
+  entry: {
+    index: 'src/index.ts',
+    'expo-av': 'src/adapters/expo-av.ts',
+    'react-native-sound': 'src/adapters/react-native-sound.ts',
+    'async-storage': 'src/adapters/async-storage.ts',
+  },
   format: ['esm', 'cjs'],
   dts: true,
   sourcemap: true,

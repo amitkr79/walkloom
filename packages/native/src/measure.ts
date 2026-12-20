@@ -3,6 +3,11 @@ import type { NativeMeasureFn } from './platform';
 
 interface MeasurableView {
   measureInWindow(cb: (x: number, y: number, w: number, h: number) => void): void;
+  measureLayout?(
+    relativeToNativeNode: unknown,
+    onSuccess: (x: number, y: number, w: number, h: number) => void,
+    onFail?: () => void,
+  ): void;
 }
 
 /** A rect is usable once it has real size. 0×0 means "not laid out yet". */
@@ -34,6 +39,37 @@ export function measureTarget(
     };
     try {
       view.measureInWindow!((x, y, width, height) => done({ x, y, width, height }));
+    } catch {
+      done(null);
+    }
+  });
+}
+
+/**
+ * Measures `el` relative to `ancestor` using `measureLayout`.
+ *
+ * Inside a `ScrollView` this returns the true content-relative offset (not the
+ * visible window position), which avoids guessing the current scroll offset.
+ * Resolves `null` if unsupported or if `el` is not a descendant of `ancestor`.
+ */
+export function measureRelativeTo(el: unknown, ancestor: unknown): Promise<PlatformRect | null> {
+  if (!el || !ancestor) return Promise.resolve(null);
+  const view = el as Partial<MeasurableView>;
+  if (typeof view.measureLayout !== 'function') return Promise.resolve(null);
+  return new Promise((resolve) => {
+    let settled = false;
+    const done = (rect: PlatformRect | null) => {
+      if (!settled) {
+        settled = true;
+        resolve(rect);
+      }
+    };
+    try {
+      view.measureLayout!(
+        ancestor,
+        (x, y, width, height) => done({ x, y, width, height }),
+        () => done(null),
+      );
     } catch {
       done(null);
     }
@@ -73,4 +109,49 @@ export async function measureTargetWithRetry(
     }
   }
   return last;
+}
+
+export interface WaitForSettleOptions {
+  /** Max time (ms) to wait for motion to stop. Default 600. */
+  timeoutMs?: number;
+  /** Poll interval (ms). Default 48. */
+  intervalMs?: number;
+  /** Max position delta (px) considered "settled". Default 1. */
+  tolerance?: number;
+  /** Optional abort predicate (e.g. step changed). */
+  isCurrent?: () => boolean;
+}
+
+/**
+ * Waits until a scrolling/animating view reports a stable rect across two
+ * consecutive polls, instead of blocking on a blind fixed timeout.
+ */
+export async function waitForRectSettle(
+  el: unknown,
+  measure?: NativeMeasureFn,
+  options: WaitForSettleOptions = {},
+): Promise<PlatformRect | null> {
+  const { timeoutMs = 600, intervalMs = 48, tolerance = 1, isCurrent } = options;
+  const deadline = Date.now() + timeoutMs;
+  let previous = await measureTarget(el, measure);
+
+  while (Date.now() < deadline) {
+    if (isCurrent && !isCurrent()) return null;
+    await new Promise((r) => setTimeout(r, intervalMs));
+    if (isCurrent && !isCurrent()) return null;
+    const next = await measureTarget(el, measure);
+    if (
+      isUsableRect(previous) &&
+      isUsableRect(next) &&
+      Math.abs(next.x - previous.x) <= tolerance &&
+      Math.abs(next.y - previous.y) <= tolerance &&
+      Math.abs(next.width - previous.width) <= tolerance &&
+      Math.abs(next.height - previous.height) <= tolerance
+    ) {
+      return next;
+    }
+    previous = next;
+  }
+
+  return previous;
 }
