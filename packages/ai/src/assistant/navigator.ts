@@ -5,7 +5,14 @@ import { IntentRouter, type IntentRouterOptions } from './router';
 import type { NavigatorMatchResult, NavigatorStep } from './types';
 
 export type NavigatorStatus =
-  'idle' | 'asking' | 'preparing' | 'navigating' | 'completed' | 'unverified' | 'errored';
+  | 'idle'
+  | 'asking'
+  | 'preparing'
+  | 'navigating'
+  | 'completed'
+  | 'unverified'
+  | 'permission-denied'
+  | 'errored';
 
 export type NavigatorTelemetryEvent =
   | { type: 'assistant:query'; query: string }
@@ -15,6 +22,13 @@ export type NavigatorTelemetryEvent =
       intentId?: string;
       tier: string;
       confidence: number;
+    }
+  | {
+      type: 'assistant:permission-denied';
+      query: string;
+      intentId?: string;
+      missingPermissions: string[];
+      requiredRoles: string[];
     }
   | { type: 'assistant:unanswered'; query: string }
   | { type: 'assistant:goal-completed'; intentId?: string; title: string; stepsCompleted: number };
@@ -184,6 +198,20 @@ export class NavigatorRuntime {
         currentStepIndex: 0,
         totalSteps: match.steps.length,
       });
+    } else if (match.status === 'permission-denied') {
+      this.options.onTelemetry?.({
+        type: 'assistant:permission-denied',
+        query: match.query,
+        intentId: match.blockedIntentId ?? match.intent?.id,
+        missingPermissions: match.missingPermissions ?? [],
+        requiredRoles: match.requiredRoles ?? [],
+      });
+      this.setState({
+        status: 'permission-denied',
+        match,
+        currentStepIndex: 0,
+        totalSteps: 0,
+      });
     } else {
       this.options.onTelemetry?.({ type: 'assistant:unanswered', query: match.query });
       this.setState({
@@ -191,6 +219,61 @@ export class NavigatorRuntime {
         match,
         currentStepIndex: 0,
         totalSteps: 0,
+      });
+    }
+    return match;
+  }
+
+  /**
+   * Resolves a verified intent directly by ID (used by deep links and WebMCP),
+   * enforces RBAC rules, and either shows the Step-0 checklist (`preparing`) or
+   * launches the tour immediately when `autoStart` is true.
+   */
+  async startIntentById(
+    intentId: string,
+    options: { fromStep?: number; autoStart?: boolean } = {},
+  ): Promise<NavigatorMatchResult> {
+    if (this.destroyed) throw new Error('[WalkLoom] NavigatorRuntime is destroyed.');
+    const match = this.routerEngine.resolveIntent(intentId);
+
+    if (match.status === 'permission-denied') {
+      this.options.onTelemetry?.({
+        type: 'assistant:permission-denied',
+        query: intentId,
+        intentId: match.blockedIntentId ?? match.intent?.id,
+        missingPermissions: match.missingPermissions ?? [],
+        requiredRoles: match.requiredRoles ?? [],
+      });
+      this.setState({ status: 'permission-denied', match, currentStepIndex: 0, totalSteps: 0 });
+      return match;
+    }
+
+    if (match.status !== 'matched') {
+      this.options.onTelemetry?.({ type: 'assistant:unanswered', query: intentId });
+      this.setState({ status: 'unverified', match, currentStepIndex: 0, totalSteps: 0 });
+      return match;
+    }
+
+    this.options.onTelemetry?.({
+      type: 'assistant:matched',
+      query: intentId,
+      intentId: match.intent?.id,
+      tier: match.tier,
+      confidence: match.confidence,
+    });
+
+    const fromStep = Math.max(
+      0,
+      Math.min(options.fromStep ?? 0, Math.max(0, match.steps.length - 1)),
+    );
+    if (options.autoStart) {
+      await this.startGoal(match, fromStep);
+    } else {
+      this.setState({
+        status: 'preparing',
+        match,
+        currentStepIndex: fromStep,
+        totalSteps: match.steps.length,
       });
     }
     return match;

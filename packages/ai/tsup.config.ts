@@ -9,6 +9,7 @@ export default defineConfig({
     worker: 'src/worker.ts',
     rescue: 'src/rescue/index.ts',
     assistant: 'src/assistant/index.ts',
+    webmcp: 'src/webmcp/index.ts',
   },
   format: ['esm', 'cjs'],
   dts: true,

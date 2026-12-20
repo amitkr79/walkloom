@@ -1,4 +1,5 @@
 import { VectorIndex } from '../offline';
+import { evaluateIntentAccess } from './access';
 import { filterGroundedPrerequisites, sanitizeDOMContext, scrubPII } from './privacy';
 import { PROXY_STREAM_TYPE, readProxyStream } from './stream';
 import type {
@@ -6,6 +7,7 @@ import type {
   IntentsManifest,
   NavigatorMatchResult,
   NavigatorSuggestion,
+  NavigatorUserContext,
   ProxyEscalationResponse,
   ProxyEscalator,
   ProxyStreamOptions,
@@ -34,6 +36,8 @@ export interface IntentRouterOptions {
   maxTopSnippets?: number;
   /** Maximum Tier 2 proxy calls allowed per browser session (default 12). */
   maxProxyCallsPerSession?: number;
+  /** Current user roles/permissions (or dynamic getter) for RBAC-aware guidance. */
+  userContext?: NavigatorUserContext | (() => NavigatorUserContext | undefined);
 }
 
 const DIRECT_VENDOR_HOST =
@@ -160,12 +164,53 @@ export class IntentRouter {
     }
   }
 
+  private readUserContext(): NavigatorUserContext | undefined {
+    return typeof this.options.userContext === 'function'
+      ? this.options.userContext()
+      : this.options.userContext;
+  }
+
+  getIntentById(id: string): VerifiedIntent | undefined {
+    return this.manifest.intents.find((i) => i.id === id);
+  }
+
+  getAccessibleIntents(): VerifiedIntent[] {
+    const user = this.readUserContext();
+    return this.manifest.intents.filter((intent) => {
+      const access = evaluateIntentAccess(intent, user);
+      return access.allowed || Boolean(intent.fallbackIntentId);
+    });
+  }
+
+  /** Resolves a verified intent directly by ID (used by deep links & WebMCP) with full RBAC checks. */
+  resolveIntent(intentId: string, query = intentId): NavigatorMatchResult {
+    const suggestions = this.getSuggestions();
+    const intent = this.getIntentById(intentId);
+    if (!intent) {
+      return {
+        status: 'unverified',
+        confidence: 0,
+        tier: 'none',
+        query,
+        title: "Couldn't verify steps on this site",
+        prerequisites: [],
+        steps: [],
+        citations: [],
+        suggestions,
+        message: this.unverifiedMessage,
+      };
+    }
+    return this.buildIntentResult(intent, 1, 'tier1-lexical', query, suggestions);
+  }
+
   getSuggestions(limit = 4): NavigatorSuggestion[] {
-    return this.manifest.intents.slice(0, limit).map((i) => ({
-      id: i.id,
-      title: i.title,
-      ...(i.summary ? { summary: i.summary } : {}),
-    }));
+    return this.getAccessibleIntents()
+      .slice(0, limit)
+      .map((i) => ({
+        id: i.id,
+        title: i.title,
+        ...(i.summary ? { summary: i.summary } : {}),
+      }));
   }
 
   /**
@@ -328,6 +373,49 @@ export class IntentRouter {
     query: string,
     suggestions: NavigatorSuggestion[],
   ): NavigatorMatchResult {
+    const access = evaluateIntentAccess(intent, this.readUserContext());
+    if (!access.allowed) {
+      if (intent.fallbackIntentId) {
+        const fallback = this.getIntentById(intent.fallbackIntentId);
+        if (fallback && fallback.id !== intent.id) {
+          const fallbackResult = this.buildIntentResult(
+            fallback,
+            confidence,
+            tier,
+            query,
+            suggestions,
+          );
+          return {
+            ...fallbackResult,
+            blockedIntentId: intent.id,
+            missingPermissions: access.missingPermissions,
+            requiredRoles: access.requiredRoles,
+            message: intent.permissionDeniedMessage ?? fallbackResult.message,
+          };
+        }
+      }
+
+      return {
+        status: 'permission-denied',
+        confidence,
+        tier,
+        query,
+        title: intent.title,
+        ...(intent.summary ? { summary: intent.summary } : {}),
+        intent,
+        prerequisites: [],
+        steps: [],
+        citations: [],
+        suggestions: suggestions.filter((s) => s.id !== intent.id),
+        blockedIntentId: intent.id,
+        missingPermissions: access.missingPermissions,
+        requiredRoles: access.requiredRoles,
+        message:
+          intent.permissionDeniedMessage ??
+          'You do not have permission to run this guided workflow.',
+      };
+    }
+
     const { prerequisites, citations } = filterGroundedPrerequisites(
       intent.prerequisites,
       this.siteIndex,
