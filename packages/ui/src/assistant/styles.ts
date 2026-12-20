@@ -191,6 +191,96 @@ export const ASSISTANT_CSS = `
   margin-top: 4px;
 }
 
+.walkloom-ask__mic {
+  min-width: 38px;
+  min-height: 38px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--wl-color-border, #cbd5e1);
+  background: transparent;
+  color: var(--wl-color-text, #16181d);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.walkloom-ask__mic[aria-pressed="true"] {
+  background: var(--wl-color-primary, #4f46e5);
+  border-color: var(--wl-color-primary, #4f46e5);
+  color: var(--wl-color-primary-text, #ffffff);
+  animation: walkloom-ask-pulse 1.2s ease-in-out infinite;
+}
+@keyframes walkloom-ask-pulse {
+  50% { opacity: 0.72; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .walkloom-ask__mic[aria-pressed="true"] { animation: none; }
+}
+
+.walkloom-ask__badge {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid #d97706;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 11px;
+  font-weight: 700;
+}
+.walkloom-ask__card--warn {
+  border-color: #d97706;
+  background: #fffbeb;
+  color: #78350f;
+}
+.walkloom-ask__turn {
+  font-size: 12px;
+  color: var(--wl-color-text-secondary, #475569);
+}
+
+.walkloom-ask__rescue {
+  position: fixed;
+  z-index: var(--wl-z-tooltip, 99999);
+  bottom: 66px;
+  right: 16px;
+  width: min(340px, calc(100vw - 32px));
+  padding: 12px 14px;
+  border-radius: var(--wl-spacing-radius, 12px);
+  border: 1px solid var(--wl-color-border, #e2e8f0);
+  background: var(--wl-color-bg, #ffffff);
+  color: var(--wl-color-text, #16181d);
+  box-shadow: 0 12px 32px var(--wl-color-shadow, rgba(0, 0, 0, 0.18));
+  font-family: var(--wl-font-family, system-ui, -apple-system, sans-serif);
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.walkloom-ask__rescue[data-pos="bottom-left"],
+.walkloom-ask__rescue[data-pos="top-left"] {
+  right: auto;
+  left: 16px;
+}
+.walkloom-ask__rescue[data-pos="top-right"],
+.walkloom-ask__rescue[data-pos="top-left"] {
+  bottom: auto;
+  top: 66px;
+}
+.walkloom-ask__rescue-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.walkloom-ask__rescue-actions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+  margin-top: 2px;
+}
+
 @media (max-width: 640px) {
   .walkloom-ask__backdrop[data-sheet="true"] {
     align-items: flex-end;

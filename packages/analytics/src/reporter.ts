@@ -25,6 +25,13 @@ export type AssistantTelemetryEvent =
       tier: string;
       confidence: number;
     }
+  | {
+      type: 'assistant:permission-denied';
+      query: string;
+      intentId?: string;
+      missingPermissions: string[];
+      requiredRoles: string[];
+    }
   | { type: 'assistant:unanswered'; query: string }
   | { type: 'assistant:goal-completed'; intentId?: string; title: string; stepsCompleted: number };
 

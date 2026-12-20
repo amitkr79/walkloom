@@ -8,5 +8,10 @@ export type {
   AssistantPrerequisite,
   AssistantStateLike,
   AssistantSuggestion,
+  ClarificationLike,
+  ClarificationOptionLike,
+  ClarificationStateLike,
+  FormErrorOfferLike,
   NavigatorLike,
+  VoiceInputLike,
 } from './types';
