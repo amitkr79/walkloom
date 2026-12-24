@@ -1,5 +1,15 @@
 # @walkloom/angular
 
+## 0.5.0
+
+### Patch Changes
+
+- Updated dependencies [7fb8378]
+  - @walkloom/core@0.5.0
+  - @walkloom/ai@0.5.0
+  - @walkloom/ui@0.5.0
+  - @walkloom/analytics@0.5.0
+
 ## 0.4.3
 
 ### Patch Changes
